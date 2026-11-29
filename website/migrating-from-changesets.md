@@ -50,12 +50,12 @@ The agent reads this page and the config reference, then does the steps in [Migr
 
    :::
 
-3. **Create the config.** For a stable-only repository, run `versionflow init --yes --release-branch main`, using your own release branch. It writes `.versionflow/config.json` with one stable flow named `default`. See [init](/commands/init). For a prerelease migration, run `init --yes --release-branch main` and then edit the flow into a prerelease flow, or write the config directly as shown in [Prerelease state](#prerelease-state). Branch names are arbitrary: a stage can live on `main` while the stable release comes from a branch named `stable`. Every configured branch must exist before you run commands on it, so create missing ones from `main`.
-4. **Translate your options.** Go through [`config.json` option by option](#config-json-option-by-option). Edit `include` so it lists only the packages you want versioned.
+3. **Create the config.** For a stable-only repository, run `versionflow init --yes --release-branch main`, using your own release branch. It writes `.versionflow/config.json` with one stable flow named `default` that includes every workspace package. See [init](/commands/init). For a prerelease migration, run `init --yes --release-branch main` and then edit the flow into a prerelease flow, or write the config directly as shown in [Prerelease state](#prerelease-state). Branch names are arbitrary: a stage can live on `main` while the stable release comes from a branch named `stable`. Every configured branch must exist before you run commands on it, so create missing ones from `main`.
+4. **Translate your options.** Go through [`config.json` option by option](#config-json-option-by-option). Edit `include` so it lists only the packages you want versioned. After `init --yes` it also holds private packages and packages your Changesets config lists under `ignore`, so remove the ones that should not be versioned. `versionflow validate` does not check this.
 5. **Convert pending changesets.** Follow [Pending changesets](#pending-changesets).
 6. **Convert prerelease state.** If `.changeset/pre.json` exists, follow [Prerelease state](#prerelease-state).
 7. **Keep your changelogs.** VersionFlow reads each existing `CHANGELOG.md` and inserts new entries below the first line. Old entries stay as they are.
-8. **Check the plan.** Switch to a release branch and run [`versionflow status`](/commands/status). It shows the versions `version` would write. Nothing is changed.
+8. **Check the plan.** Switch to a release branch and run [`versionflow status`](/commands/status). It shows the versions `version` would write. Nothing is changed. `.versionflow/` is tracked in git like the rest of the repository. Commit it once [`versionflow validate`](/commands/validate) passes. An agent leaves that commit to you.
 9. **Switch CI and scripts.** Replace `changeset add`, `changeset version` and `changeset publish` with [`versionflow changeset`](/commands/changeset), [`versionflow version`](/commands/version) and [`versionflow publish`](/commands/publish). Use `publish --yes` in CI. There is no VersionFlow equivalent of `changesets/action`.
 10. **Remove Changesets.** Delete the `.changeset/` directory, uninstall `@changesets/cli` and any `@changesets/changelog-*` package, and drop the `changeset` scripts.
 
@@ -96,7 +96,7 @@ Every option in the Changesets v3 config has a row here. An option you did not s
 | [`commit`](#commit)                                                               | `false`                          | No equivalent                            |
 | [`fixed`](#fixed)                                                                 | `[]`                             | `sameVersionPackages`                    |
 | [`linked`](#linked)                                                               | `[]`                             | No equivalent                            |
-| [`access`](#access)                                                               | `"restricted"`                   | No equivalent                            |
+| [`access`](#access)                                                               | `"restricted"`                   | No option. Set `publishConfig.access`    |
 | [`baseBranch`](#basebranch)                                                       | `"main"`                         | `releaseBranch` of each flow             |
 | [`updateInternalDependencies`](#updateinternaldependencies)                       | `"patch"`                        | No option                                |
 | [`ignore`](#ignore)                                                               | `[]`                             | Leave the package out of `include`       |
@@ -147,7 +147,7 @@ Members must already share a version when you start, so set the versions equal f
 
 ### access
 
-**No equivalent.** VersionFlow does not pass an access flag to the package manager. Set `"publishConfig": { "access": "public" }` in the `package.json` of each public scoped package. Your package manager reads it when `publish` runs.
+**No option, but an edit to make.** VersionFlow does not pass an access flag to the package manager. If your Changesets config has `access: "public"`, set `"publishConfig": { "access": "public" }` in the `package.json` of each public scoped package that lacks it. Your package manager reads it when `publish` runs. Without it, the package manager's own default applies, which can publish a scoped package as restricted.
 
 ### baseBranch
 
