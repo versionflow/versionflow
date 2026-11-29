@@ -1,0 +1,39 @@
+{
+  "name": "versionflow-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "",
+  "scripts": {
+    "check-types": "turbo check-types",
+    "build": "turbo build",
+    "lint": "turbo lint && pnpm lint:deps && pnpm lint:arch && pnpm lint:unused",
+    "test": "turbo test",
+    "e2e": "turbo e2e",
+    "playground": "turbo build --output-logs=errors-only && pnpm --silent --filter @versionflow/playground run playground",
+    "playground:registry": "turbo build --output-logs=errors-only && pnpm --silent --filter @versionflow/playground run playground:registry",
+    "docs:dev": "pnpm --filter @versionflow/website dev",
+    "docs:preview": "pnpm --filter @versionflow/website preview",
+    "prettier:check": "prettier --check .",
+    "prettier:fix": "prettier --write .",
+    "prepare": "husky",
+    "lint:arch": "node scripts/architecture/check-architecture.mjs",
+    "lint:deps": "depcruise --config .dependency-cruiser.cjs --output-type err-long packages/cli/src packages/config/src tools/test-fixtures/src e2e playground",
+    "lint:unused": "knip && knip --production --include exports,types --workspace packages/cli --workspace packages/config",
+    "cli": "versionflow"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@10.27.0",
+  "type": "module",
+  "devDependencies": {
+    "dependency-cruiser": "catalog:",
+    "knip": "catalog:",
+    "typescript": "catalog:",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.0.7",
+    "prettier": "3.7.4",
+    "turbo": "catalog:",
+    "@versionflow/cli": "workspace:*"
+  }
+}

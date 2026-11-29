@@ -1,0 +1,7 @@
+{
+  "name": "versionflow",
+  "description": "Set up VersionFlow in a monorepo, migrate from Changesets, and write changesets with the versionflow CLI",
+  "author": {
+    "name": "VersionFlow"
+  }
+}

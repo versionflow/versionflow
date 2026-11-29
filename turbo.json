@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**"],
+      "dependsOn": ["^build"]
+    },
+    "check-types": {
+      "dependsOn": ["^build"]
+    },
+    "lint": {
+      "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"]
+    },
+    "@versionflow/website#build": {
+      "dependsOn": ["^build"],
+      "env": ["VERSIONFLOW_DOCS_ORIGIN"],
+      "outputs": [".vitepress/dist/**"]
+    },
+    "@versionflow/website#test": {
+      "dependsOn": ["build"]
+    },
+    "e2e": {
+      "dependsOn": ["^build"],
+      "cache": false
+    }
+  }
+}

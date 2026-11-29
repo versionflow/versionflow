@@ -1,0 +1,14 @@
+{
+  "name": "versionflow",
+  "description": "Plugins for setting up and using VersionFlow",
+  "owner": {
+    "name": "VersionFlow"
+  },
+  "plugins": [
+    {
+      "name": "versionflow",
+      "source": "./plugins/versionflow",
+      "description": "Set up VersionFlow in a monorepo, migrate from Changesets, and write changesets with the versionflow CLI"
+    }
+  ]
+}

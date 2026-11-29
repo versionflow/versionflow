@@ -1,0 +1,32 @@
+{
+  "name": "@versionflow/website",
+  "version": "0.0.0",
+  "private": true,
+  "description": "VersionFlow documentation site",
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview",
+    "test": "vitest run",
+    "check-types": "vue-tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "catalog:",
+    "@fontsource/jetbrains-mono": "catalog:",
+    "@types/js-yaml": "catalog:",
+    "@types/node": "catalog:",
+    "@versionflow/config": "workspace:*",
+    "@versionflow/eslint-config": "workspace:*",
+    "@versionflow/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "js-yaml": "catalog:",
+    "typescript": "catalog:",
+    "vitepress": "catalog:",
+    "vitepress-plugin-llms": "catalog:",
+    "vitest": "catalog:",
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

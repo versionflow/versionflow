@@ -1,0 +1,12 @@
+export { countCommitsSince } from './count-commits-since.js';
+export { createLightweightTag } from './create-lightweight-tag.js';
+export { getCommittedChangedFiles } from './get-committed-changed-files.js';
+export { getGitRoot } from './get-git-root.js';
+export { getRemoteDefaultBranch } from './get-remote-default-branch.js';
+export { getSymbolicBranchName } from './get-symbolic-branch-name.js';
+export { getWorkingTreeChangedFiles } from './get-working-tree-changed-files.js';
+export { listExistingRefs } from './list-existing-refs.js';
+export { listRemotes } from './list-remotes.js';
+export { readCurrentBranch } from './read-current-branch.js';
+export { resolveHeadCommit } from './resolve-head-commit.js';
+export { resolveTagCommit } from './resolve-tag-commit.js';

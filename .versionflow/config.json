@@ -1,0 +1,43 @@
+{
+  "releaseFlows": {
+    "stable": {
+      "type": "stable",
+      "include": ["@versionflow/cli", "@versionflow/config"],
+      "releaseBranch": "main",
+      "sameVersionPackages": []
+    },
+    "internal": {
+      "type": "stable",
+      "include": [
+        "@versionflow/eslint-config",
+        "@versionflow/typescript-config"
+      ],
+      "releaseBranch": "main",
+      "sameVersionPackages": []
+    }
+  },
+  "changePresets": {
+    "feature": {
+      "description": "A backwards compatible feature",
+      "bumpType": "minor",
+      "excludeFromChangelog": false,
+      "changelogCategoryLabel": "Feature"
+    },
+    "fix": {
+      "description": "A backwards compatible fix",
+      "bumpType": "patch",
+      "excludeFromChangelog": false,
+      "changelogCategoryLabel": "Fixes"
+    },
+    "vulnerability": {
+      "description": "Vulnerability fixes and security patches (internal or deps)",
+      "bumpType": "patch",
+      "excludeFromChangelog": false,
+      "changelogCategoryLabel": "Vulnerability fixes"
+    },
+    "docs": {
+      "description": "Docs update, doesn't warrant a new package release",
+      "excludeFromChangelog": true
+    }
+  }
+}

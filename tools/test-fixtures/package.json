@@ -1,0 +1,49 @@
+{
+  "name": "@versionflow/test-fixtures",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Disposable monorepo fixtures and a CLI runner, shared by the e2e suite and the playground",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./fixture": {
+      "types": "./dist/fixture/index.d.ts",
+      "default": "./dist/fixture/index.js"
+    },
+    "./cli": {
+      "types": "./dist/run-cli.d.ts",
+      "default": "./dist/run-cli.js"
+    },
+    "./repo": {
+      "types": "./dist/repo/index.d.ts",
+      "default": "./dist/repo/index.js"
+    },
+    "./verdaccio": {
+      "types": "./dist/verdaccio-server.d.ts",
+      "default": "./dist/verdaccio-server.js"
+    }
+  },
+  "scripts": {
+    "e2e": "vitest run",
+    "build": "rimraf dist && tsc -p tsconfig.build.json",
+    "watch": "rimraf dist && tsc -p tsconfig.build.json --watch",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@versionflow/cli": "workspace:*",
+    "@versionflow/config": "workspace:*",
+    "js-yaml": "catalog:",
+    "verdaccio": "catalog:",
+    "vitest": "catalog:"
+  },
+  "devDependencies": {
+    "@versionflow/eslint-config": "workspace:*",
+    "@versionflow/typescript-config": "workspace:*",
+    "@types/js-yaml": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "@versionflow/typescript-config/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "declaration": false
+  },
+  "include": ["src", "scripts", "__tests__", "vitest.config.ts"]
+}

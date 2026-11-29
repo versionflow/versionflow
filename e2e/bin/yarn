@@ -1,0 +1,5 @@
+#!/bin/sh
+# Yarn for the e2e suite's Yarn fixtures, without `corepack enable` touching
+# the machine's global bin directory. Corepack runs the version pinned in the
+# fixture's `packageManager` field. See e2e/README.md.
+COREPACK_ENABLE_DOWNLOAD_PROMPT=0 exec corepack yarn "$@"

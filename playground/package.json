@@ -1,0 +1,32 @@
+{
+  "name": "@versionflow/playground",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Throwaway monorepo for trying the VersionFlow CLI by hand",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "playground": "tsx scripts/playground.ts",
+    "playground:registry": "tsx scripts/run-registry.ts",
+    "e2e": "vitest run",
+    "check-types": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "dependencies": {
+    "@versionflow/test-fixtures": "workspace:*",
+    "@inquirer/prompts": "catalog:",
+    "@manypkg/get-packages": "catalog:",
+    "js-yaml": "catalog:",
+    "package-manager-detector": "catalog:",
+    "tsx": "catalog:",
+    "vitest": "catalog:"
+  },
+  "devDependencies": {
+    "@versionflow/eslint-config": "workspace:*",
+    "@versionflow/typescript-config": "workspace:*",
+    "@types/js-yaml": "catalog:",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "typescript": "catalog:"
+  }
+}

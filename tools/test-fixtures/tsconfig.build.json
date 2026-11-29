@@ -1,0 +1,10 @@
+{
+  "extends": "@versionflow/typescript-config/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "./src",
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
+  },
+  "exclude": ["node_modules", "dist"],
+  "include": ["src"]
+}

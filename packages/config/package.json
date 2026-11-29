@@ -1,0 +1,69 @@
+{
+  "name": "@versionflow/config",
+  "version": "0.0.1",
+  "description": "Config and flow-state parsing and validation for VersionFlow",
+  "keywords": [
+    "versionflow",
+    "versioning",
+    "monorepo",
+    "config",
+    "schema",
+    "validation"
+  ],
+  "license": "MIT",
+  "author": "Volodymyr Rutskyi",
+  "homepage": "https://versionflow.github.io/versionflow/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/versionflow/versionflow.git",
+    "directory": "packages/config"
+  },
+  "bugs": {
+    "url": "https://github.com/versionflow/versionflow/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json",
+    "./schema.json": "./schema.json"
+  },
+  "files": [
+    "dist",
+    "!dist/tsconfig.tsbuildinfo",
+    "schema.json"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rimraf dist schema.json && tsc && tsx scripts/write-config-json-schema.ts",
+    "watch": "rimraf dist && tsc --watch",
+    "check-types": "tsc --noEmit -p tsconfig.eslint.json",
+    "lint": "eslint .",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/semver": "catalog:",
+    "@versionflow/eslint-config": "workspace:*",
+    "@versionflow/typescript-config": "workspace:*",
+    "ajv": "catalog:",
+    "eslint": "catalog:",
+    "rimraf": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "semver": "catalog:",
+    "zod": "catalog:"
+  }
+}

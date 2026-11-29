@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignore": [".superpowers/**", "scripts/architecture/fixtures/**"],
+  "workspaces": {
+    "tools/test-fixtures": {
+      "entry": [
+        "src/fixture/index.ts",
+        "src/run-cli.ts",
+        "src/repo/index.ts",
+        "src/verdaccio-server.ts"
+      ]
+    }
+  }
+}
