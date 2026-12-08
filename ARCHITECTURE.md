@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — the GitHub Actions that wrap the `versionflow` CLI. Private, not published to npm.
+- `packages/action` — parses GitHub Actions inputs, reads the runner's variables and event payload, and writes its output and job summary files. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -110,16 +110,11 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 
 `packages/action/src`:
 
-| Module                        | Role                                                                                                                          |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `release-pr.ts`, `publish.ts` | Entry files, one per action: each calls its command and does nothing else.                                                    |
-| `commands/`                   | One folder per action: inputs, sequencing, outputs, exit code.                                                                |
-| `workflows/`                  | The sequences the actions run.                                                                                                |
-| `domain/inputs`               | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                               |
-| `effects/fs`                  | Appends to the runner's output and job summary files; reads JSON files.                                                       |
-| `effects/process`             | Reads the action inputs, the runner's `GITHUB_*` variables and the event payload; sets the exit code; writes lines to stdout. |
-| `shared/`                     | Only what crosses module boundaries: `types/` and `constants/`.                                                               |
-| `test-support/`               | Test data and helpers shared by the tests of more than one module; imported only from `__tests__/`.                           |
+| Module            | Role                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `domain/inputs`   | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                               |
+| `effects/fs`      | Appends to the runner's output and job summary files; reads JSON files.                                                       |
+| `effects/process` | Reads the action inputs, the runner's `GITHUB_*` variables and the event payload; sets the exit code; writes lines to stdout. |
 
 ### Module notes
 
