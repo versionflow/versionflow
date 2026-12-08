@@ -223,6 +223,7 @@ const apiGroups = [
           'setExitCode',
           'writeStdout',
           'writeStderr',
+          'writeLine',
           'clearScreen',
         ],
       },

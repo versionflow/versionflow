@@ -722,6 +722,7 @@ const requiredBans = [
           'setExitCode',
           'writeStdout',
           'writeStderr',
+          'writeLine',
           'clearScreen',
         ],
       ],
