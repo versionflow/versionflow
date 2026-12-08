@@ -1,5 +1,5 @@
 import { DEFAULT_CLI_COMMAND } from './default-cli-command.js';
-import type { ParseResult } from './parse-result.js';
+import type { ParseResult } from '../../shared/types/parse-result.js';
 import { parseListInput } from './parse-list-input.js';
 
 const LINE_BREAK = /[\r\n]/;

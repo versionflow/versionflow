@@ -1,4 +1,4 @@
-import type { ParseResult } from './parse-result.js';
+import type { ParseResult } from '../../shared/types/parse-result.js';
 import type { ReleasePrInputs } from './release-pr-inputs.js';
 import { parseBooleanInput } from './parse-boolean-input.js';
 import { parseListInput } from './parse-list-input.js';

@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — parses GitHub Actions inputs, reads the runner's variables and event payload, and writes its output and job summary files. Private, not published to npm.
+- `packages/action` — parses GitHub Actions inputs, runs the `versionflow` command and reads its reports, reads the runner's variables and event payload, and writes its output and job summary files. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -113,8 +113,11 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 | Module            | Role                                                                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `domain/inputs`   | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                               |
+| `domain/reports`  | Summarizes what a publish run released.                                                                                       |
+| `effects/cli`     | Runs the `versionflow` command and reads the reports it prints or writes.                                                     |
 | `effects/fs`      | Appends to the runner's output and job summary files; reads JSON files.                                                       |
 | `effects/process` | Reads the action inputs, the runner's `GITHUB_*` variables and the event payload; sets the exit code; writes lines to stdout. |
+| `shared/`         | Types used by more than one module.                                                                                           |
 
 ### Module notes
 
