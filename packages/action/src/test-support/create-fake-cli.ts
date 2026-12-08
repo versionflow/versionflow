@@ -1,6 +1,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { CliRunner } from '../shared/types/cli-runner.js';
+import type { PublishReport } from '../shared/types/publish-report.js';
 import type { VersionReport } from '../shared/types/version-report.js';
 
 const EMPTY_REPORT: VersionReport = {
@@ -15,10 +16,11 @@ const EMPTY_REPORT: VersionReport = {
 /**
  * A CLI whose `version` applies `writes` (contents by path) and `removes` to
  * the working tree of `repo` and returns `report`; `'nothing'` changes nothing
- * and reports no releases. `publish` rejects.
+ * and reports no releases. `publish` tags HEAD with each tag `publishReport`
+ * lists as created and returns that report; without one it rejects.
  */
 export function createFakeCli(
-  repo: { dir: string },
+  repo: { dir: string; git(...args: string[]): Promise<string> },
   release:
     | {
         report: VersionReport;
@@ -26,6 +28,7 @@ export function createFakeCli(
         removes: string[];
       }
     | 'nothing',
+  publishReport?: PublishReport,
 ): CliRunner {
   return {
     async version() {
@@ -40,8 +43,18 @@ export function createFakeCli(
       }
       return { ok: true, report: release.report };
     },
-    publish() {
-      return Promise.reject(new Error('The fake CLI does not publish.'));
+    async publish() {
+      if (!publishReport) throw new Error('The fake CLI does not publish.');
+      for (const { name, outcome } of publishReport.gitTags) {
+        if (outcome === 'created') await repo.git('tag', name);
+      }
+      return publishReport.success
+        ? { exitCode: 0, report: publishReport, output: '' }
+        : {
+            exitCode: 1,
+            report: publishReport,
+            output: 'The fake CLI failed.',
+          };
     },
   };
 }

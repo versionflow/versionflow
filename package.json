@@ -18,7 +18,7 @@
     "prepare": "husky",
     "lint:arch": "node scripts/architecture/check-architecture.mjs",
     "lint:deps": "depcruise --config .dependency-cruiser.cjs --output-type err-long packages/cli/src packages/config/src packages/action/src tools/test-fixtures/src e2e playground",
-    "lint:unused": "knip && knip --production --include exports,types --workspace packages/cli --workspace packages/config",
+    "lint:unused": "knip && knip --production --include exports,types --workspace packages/cli --workspace packages/config --workspace packages/action",
     "cli": "versionflow"
   },
   "keywords": [],

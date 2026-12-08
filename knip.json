@@ -3,7 +3,7 @@
   "ignore": [".superpowers/**", "scripts/architecture/fixtures/**"],
   "workspaces": {
     "packages/action": {
-      "entry": ["src/release-pr.ts", "src/publish.ts", "src/**/index.ts"]
+      "entry": ["src/release-pr.ts", "src/publish.ts"]
     },
     "tools/test-fixtures": {
       "entry": [

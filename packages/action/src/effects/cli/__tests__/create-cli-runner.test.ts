@@ -142,6 +142,22 @@ describe('createCliRunner', () => {
     });
   });
 
+  it('does not read a report left by an earlier run', async () => {
+    const reportFile = path.join(dir, 'report.json');
+    await writeFile(
+      reportFile,
+      JSON.stringify({ success: true, packages: [], gitTags: [] }),
+    );
+    const runner = createCliRunner({
+      command: 'node cli.cjs version-fails',
+      cwd: dir,
+    });
+
+    const result = await runner.publish({ flows: undefined, reportFile });
+
+    expect(result.report).toBeUndefined();
+  });
+
   it('keeps the token input from the command and passes the other variables', async () => {
     vi.stubEnv('INPUT_TOKEN', 'SECRET-TOKEN');
     vi.stubEnv('OTHER_VARIABLE', 'kept');

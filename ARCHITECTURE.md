@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — the `release-pr` GitHub Action (`release-pr/action.yml`), which keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. It also has the input parsing, report reading and tag pushes of a publish run. Private, not published to npm.
+- `packages/action` — two GitHub Actions. `release-pr` (`release-pr/action.yml`) keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. `publish` (`publish/action.yml`) publishes the merged release with the same command, pushes the created tags and reports whether the release commit and the merge commit hold the same files. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -110,24 +110,27 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 
 `packages/action/src`:
 
-| Module                     | Role                                                                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                 |
-| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                            |
-| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                       |
-| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                |
-| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                      |
-| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                               |
-| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                  |
-| `domain/reports`           | Summarizes what a publish run released.                                                                                                        |
-| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                          |
-| `effects/cli`              | Runs the `versionflow` command and reads the reports it prints or writes.                                                                      |
-| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files.                                                                        |
-| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`.                                                                  |
-| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                   |
-| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` variables, the environment and the event payload; sets the exit code; writes lines to stdout. |
-| `shared/`                  | Types used by more than one module.                                                                                                            |
-| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                            |
+| Module                     | Role                                                                                                                                                             |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                                   |
+| `publish.ts`               | Entry file of the `publish` action; only calls its command.                                                                                                      |
+| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                              |
+| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                         |
+| `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.                |
+| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                                  |
+| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                        |
+| `domain/publish-target`    | Decides from the event whether the checked-out commit is the one to publish.                                                                                     |
+| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                                                 |
+| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                                    |
+| `domain/reports`           | Summarizes what a publish run released.                                                                                                                          |
+| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                                            |
+| `effects/cli`              | Runs the `versionflow` command and reads the reports it prints or writes.                                                                                        |
+| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files; deletes files.                                                                           |
+| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`.                                                                                    |
+| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                                     |
+| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` and `RUNNER_TEMP` variables, the environment and the event payload; sets the exit code; writes lines to stdout. |
+| `shared/`                  | Types used by more than one module.                                                                                                                              |
+| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                                              |
 
 ### Module notes
 
@@ -217,6 +220,7 @@ Workflows are the exception to "decide in domain, act in effects". They take the
 - `read-changesets` — the workspace packages are asked for only once a changeset's front matter passes the schema, and a file that fails to read (or whose packages cannot be had) becomes that file's problem while the next file is still read; `validate` and `current-branch-release-plan` share the sequence.
 - `detect-changed-packages` — which refs are diffed depends on earlier git answers (remotes, existing refs, distances), and every failure must end as "no suggestion" rather than stop the command; `changeset` and `publish-snapshot` share the sequence.
 - `release-pr` — in `packages/action`; the base branch and the release branch can move while the CLI builds the release, so both are read again after the build, and whether to push, and then whether to write the pull request, depends on those answers.
+- `publish` — in `packages/action`; whether the CLI runs depends on the pull request and the history read before it, and which tags are pushed depends on its report, also after a failed publish. The comparison comes last and cannot fail the run, because the packages are already published.
 
 ## Tests
 

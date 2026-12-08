@@ -1,0 +1,69 @@
+name: VersionFlow publish
+description: Publishes the packages of a merged release and pushes their git tags.
+
+inputs:
+  token:
+    description: 'Token that fetches from the repository, reads its pull requests and pushes the tags.'
+    default: '${{ github.token }}'
+  base-branch:
+    description: 'Branch the release was merged into. Defaults to the base of the pull request, or the current branch.'
+    default: ''
+  branch:
+    description: 'Head branch of the release pull request. Defaults to `versionflow-release/<base-branch>`.'
+    default: ''
+  flows:
+    description: 'Comma-separated release flows to publish. Defaults to all flows.'
+    default: ''
+  cli:
+    description: 'Command that runs the VersionFlow CLI, split on spaces.'
+    default: 'npx --no-install versionflow'
+  publish-from:
+    description: '`merge-commit` publishes a commit of the base branch, `release-commit` the head of the merged release pull request. That commit must be checked out.'
+    default: 'merge-commit'
+  push-tags:
+    description: '`false` leaves the created git tags in the local repository.'
+    default: 'true'
+
+outputs:
+  published:
+    description: '`true` when this run published at least one package; empty when the run stopped on an error.'
+    value: ${{ steps.publish.outputs.published }}
+  published-packages:
+    description: 'JSON array of `{ name, version, tag, flow }`; `tag` is the npm dist-tag.'
+    value: ${{ steps.publish.outputs.published-packages }}
+  tags:
+    description: 'JSON array of the created git tags that are on the remote.'
+    value: ${{ steps.publish.outputs.tags }}
+  release-commit:
+    description: 'Head of the release pull request, when it is known.'
+    value: ${{ steps.publish.outputs.release-commit }}
+  cut-commit:
+    description: 'The commit the release was built from, when it is known.'
+    value: ${{ steps.publish.outputs.cut-commit }}
+  published-commit:
+    description: 'The commit the packages were published from.'
+    value: ${{ steps.publish.outputs.published-commit }}
+  trees-match:
+    description: '`true` when the release commit and the merge commit hold the same files, `false` when they differ, empty when that is not known.'
+    value: ${{ steps.publish.outputs.trees-match }}
+  pull-request-number:
+    description: 'Number of the release pull request, when it is known.'
+    value: ${{ steps.publish.outputs.pull-request-number }}
+  report-file:
+    description: 'Path of the JSON report the CLI wrote.'
+    value: ${{ steps.publish.outputs.report-file }}
+
+runs:
+  using: composite
+  steps:
+    - id: publish
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/../dist/publish.js"
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_FLOWS: ${{ inputs.flows }}
+        INPUT_CLI: ${{ inputs.cli }}
+        INPUT_PUBLISH_FROM: ${{ inputs.publish-from }}
+        INPUT_PUSH_TAGS: ${{ inputs.push-tags }}

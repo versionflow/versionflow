@@ -14,6 +14,7 @@ const VARIABLES = {
   GITHUB_EVENT_PATH: '/runner/event.json',
   GITHUB_OUTPUT: '/runner/output',
   GITHUB_STEP_SUMMARY: '/runner/summary',
+  RUNNER_TEMP: '/runner/temp',
 };
 
 describe('readActionContext', () => {
@@ -35,6 +36,7 @@ describe('readActionContext', () => {
       refName: 'main',
       refType: 'branch',
       workspace: '/workspace',
+      temporaryDirectory: '/runner/temp',
       eventPath: '/runner/event.json',
       outputPath: '/runner/output',
       summaryPath: '/runner/summary',
@@ -45,7 +47,7 @@ describe('readActionContext', () => {
     for (const name of Object.keys(VARIABLES)) vi.stubEnv(name, undefined);
 
     expect(Object.values(readActionContext())).toEqual(
-      Array.from({ length: 11 }, () => ''),
+      Array.from({ length: 12 }, () => ''),
     );
   });
 });

@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { readJsonFile } from '../fs/index.js';
+import { readJsonFile, removeFile } from '../fs/index.js';
 import { readEnvironment } from '../process/index.js';
 import type { ParseResult } from '../../shared/types/parse-result.js';
 import type { CliRunner } from '../../shared/types/cli-runner.js';
@@ -58,6 +58,8 @@ export function createCliRunner(input: {
         : { ok: false, output: result.output };
     },
     async publish({ flows, reportFile }) {
+      // A run that writes no report must not return an earlier one.
+      removeFile(reportFile);
       const { exitCode, output } = await run([
         'publish',
         '--yes',
