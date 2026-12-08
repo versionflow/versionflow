@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — parses GitHub Actions inputs, runs the `versionflow` command and reads its reports, decides whether a release pull request is current, reads the runner's variables and event payload, writes its output and job summary files, runs the git operations of a release and calls the GitHub API. Private, not published to npm.
+- `packages/action` — parses GitHub Actions inputs, runs the `versionflow` command and reads its reports, decides whether a release pull request is current, renders its description, reads the runner's variables and event payload, writes its output and job summary files, runs the git operations of a release and calls the GitHub API. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -113,6 +113,7 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 | Module                     | Role                                                                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                |
+| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                      |
 | `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                               |
 | `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                  |
 | `domain/reports`           | Summarizes what a publish run released.                                                                                                        |
