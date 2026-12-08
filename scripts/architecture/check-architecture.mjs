@@ -77,11 +77,21 @@ const packageLayouts = {
     'effects',
     'test-support',
   ],
+  'packages/action/src': [
+    'release-pr.ts',
+    'publish.ts',
+    'commands',
+    'workflows',
+    'domain',
+    'effects',
+    'shared',
+    'test-support',
+  ],
 };
 const moduleKinds = ['domain', 'effects', 'workflows'];
 
 // Pattern pieces for the pins below, mirroring .dependency-cruiser.cjs.
-const SRC = 'packages/(cli|config)/src/';
+const SRC = 'packages/(cli|config|action)/src/';
 const OWN = 'packages/$1/src/';
 const MOD = `${SRC}(domain|effects|workflows)/[^/]+/`;
 const WS = '^(scripts/architecture/fixtures/)?';
@@ -630,9 +640,12 @@ const requiredBans = [
   },
   {
     names: ['child_process', 'node:child_process'],
-    owners: ['src/effects/package-manager/'],
+    owners: ['src/effects/package-manager/', 'src/effects/cli/'],
   },
-  { globals: ['fetch'], owners: ['src/effects/package-manager/'] },
+  {
+    globals: ['fetch'],
+    owners: ['src/effects/package-manager/', 'src/effects/github/'],
+  },
   { names: ['simple-git'], owners: ['src/effects/git/'] },
   {
     names: ['@manypkg/get-packages', 'package-manager-detector'],

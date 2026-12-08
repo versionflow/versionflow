@@ -1,4 +1,4 @@
-import type { ParseResult } from '../../shared/types/parse-result.js';
+import type { ParseResult } from './parse-result.js';
 
 /**
  * Reads the input `name` as `true` or `false` in any letter case; unset or empty

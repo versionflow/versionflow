@@ -1,6 +1,6 @@
-import { DEFAULT_CLI_COMMAND } from '../../shared/constants/default-cli-command.js';
-import type { ParseResult } from '../../shared/types/parse-result.js';
-import type { PublishInputs } from '../../shared/types/publish-inputs.js';
+import { DEFAULT_CLI_COMMAND } from './default-cli-command.js';
+import type { ParseResult } from './parse-result.js';
+import type { PublishInputs } from './publish-inputs.js';
 import { parseBooleanInput } from './parse-boolean-input.js';
 import { parseListInput } from './parse-list-input.js';
 

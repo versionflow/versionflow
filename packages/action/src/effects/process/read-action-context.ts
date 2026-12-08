@@ -1,4 +1,4 @@
-import type { ActionContext } from '../../shared/types/action-context.js';
+import type { ActionContext } from './action-context.js';
 
 /** Reads the runner's `GITHUB_*` variables; an unset one is `''`. */
 export function readActionContext(): ActionContext {

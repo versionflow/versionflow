@@ -2,7 +2,7 @@
 // Import rules for the architecture described in ARCHITECTURE.md.
 // Layer patterns are deliberately not anchored at the start of the path, so they also
 // match the fixture tree under scripts/architecture/fixtures/packages/<pkg>/src/.
-const SRC = 'packages/(cli|config)/src/';
+const SRC = 'packages/(cli|config|action)/src/';
 const MOD = `${SRC}(domain|effects|workflows)/[^/]+/`;
 // The importing file's own src/: $1 is the package captured by SRC in `from.path`. The allow-list
 // rules use it so a known kind means a known kind of the same package; another package is

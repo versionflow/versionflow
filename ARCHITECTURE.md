@@ -8,6 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
+- `packages/action` — the GitHub Actions that wrap the `versionflow` CLI. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -28,7 +29,7 @@ Shippable packages never import `tools/*`, `e2e`, `playground` or `website`, and
 
 ## Module kinds
 
-Code in `packages/cli/src` and `packages/config/src` is one of four kinds.
+Code in `packages/cli/src`, `packages/config/src` and `packages/action/src` is one of four kinds.
 
 | Kind      | May do                                                                                                                                                    | May import                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -107,6 +108,19 @@ Version-bump rules are specified in `website/concepts/version-bump-rules.md`; re
 
 The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRoot)`, `validateConfig`, `getSnapshotTagProblem`, `buildConfigJsonSchema`, `getConfigSchemaUrl`, the config, flow-state and problem types, and the path helpers `getConfigAbsolutePath` and `getFlowStateAbsolutePath`, which take the workspace root as an argument. It exports no generic filesystem helpers.
 
+`packages/action/src`:
+
+| Module                        | Role                                                                                                                          |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `release-pr.ts`, `publish.ts` | Entry files, one per action: each calls its command and does nothing else.                                                    |
+| `commands/`                   | One folder per action: inputs, sequencing, outputs, exit code.                                                                |
+| `workflows/`                  | The sequences the actions run.                                                                                                |
+| `domain/inputs`               | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                               |
+| `effects/fs`                  | Appends to the runner's output and job summary files; reads JSON files.                                                       |
+| `effects/process`             | Reads the action inputs, the runner's `GITHUB_*` variables and the event payload; sets the exit code; writes lines to stdout. |
+| `shared/`                     | Only what crosses module boundaries: `types/` and `constants/`.                                                               |
+| `test-support/`               | Test data and helpers shared by the tests of more than one module; imported only from `__tests__/`.                           |
+
 ### Module notes
 
 - `domain/release-plan` — bump intents start from what the changesets ask for and grow in rounds until a round changes nothing. A round first gives every member of a `sameVersionPackages` batch the highest bump type any member holds, then adds a patch intent for each dependent whose range a new version leaves. The order inside a round matters: a package bumped as a batch member may push a dependent out of its range. The two steps also feed each other, because that dependent may be a member of another batch, so neither runs only once. A dependency cascade settles in one round; each batch chained to another adds a round. New versions are then computed per package from its current version, bump type and prerelease tag. Batch members share all three, so they land on the same version with no special handling.
@@ -151,8 +165,8 @@ Each side-effect API may be imported only by the modules that own it.
 | API                                                                                       | Owned by                                                     |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | `fs`, `node:fs`, `fs/promises`, `node:fs/promises`                                        | `effects/fs`, `effects/workspace`, `effects/package-manager` |
-| `child_process`, `node:child_process`                                                     | `effects/package-manager`                                    |
-| the `fetch` global                                                                        | `effects/package-manager`                                    |
+| `child_process`, `node:child_process`                                                     | `effects/package-manager`, `effects/cli`                     |
+| the `fetch` global                                                                        | `effects/package-manager`, `effects/github`                  |
 | `simple-git`                                                                              | `effects/git`                                                |
 | `@manypkg/get-packages`, `package-manager-detector`                                       | `effects/workspace`, `effects/package-manager`               |
 | `@inquirer/*`, `inquirer-grouped-checkbox`                                                | `effects/terminal`, `prompts/`, `commands/*/prompts/`        |

@@ -54,18 +54,18 @@ const apiGroups = [
   },
   {
     label: 'child_process',
-    owner: 'effects/package-manager',
+    owner: 'effects/package-manager or src/effects/cli',
     paths: ['child_process', 'node:child_process'],
     patterns: [],
-    allowedIn: ['src/effects/package-manager/**'],
+    allowedIn: ['src/effects/package-manager/**', 'src/effects/cli/**'],
   },
   {
     label: 'fetch',
-    owner: 'effects/package-manager',
+    owner: 'effects/package-manager or src/effects/github',
     paths: [],
     patterns: [],
     globals: ['fetch'],
-    allowedIn: ['src/effects/package-manager/**'],
+    allowedIn: ['src/effects/package-manager/**', 'src/effects/github/**'],
   },
   {
     label: 'simple-git',

@@ -69,7 +69,8 @@ The self-check does not trust the configs it checks. It pins what they must cont
 - `pinnedRules` and `pinnedOptions` hold every dependency-cruiser rule's name, `from` and `to`, and the `exclude` and `doNotFollow` options, exactly. Adding, removing or reshaping a rule without changing the pin fails.
 - Every dependency-cruiser rule has a fixture under `fixtures/` with a `// expect: <rule>` comment, and must fire on it; the files in `allowedFiles` must raise nothing.
 - `requiredBans` holds every ESLint ban the guide requires, by path, and the check resolves the ESLint config of every real source file and compares. Removing a ban from `tools/eslint-config/architecture.mjs` fails at every file it should cover.
-- `packageLayouts` lists the allowed top-level entries of each package's `src/`; the guide's Modules tables must list exactly those, plus every module folder.
+- `SRC`, in `.dependency-cruiser.cjs` and mirrored in the pins, names the packages the module rules apply to: `packages/cli`, `packages/config` and `packages/action`. The `lint:deps` script lists the same `src/` folders.
+- `packageLayouts` names the same packages for the self-check and lists the allowed top-level entries of each package's `src/`; the guide's Modules tables must list exactly those, plus every module folder.
 
 ## Changing a rule
 
