@@ -2,6 +2,9 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignore": [".superpowers/**", "scripts/architecture/fixtures/**"],
   "workspaces": {
+    "packages/action": {
+      "entry": ["src/release-pr.ts", "src/publish.ts", "src/**/index.ts"]
+    },
     "tools/test-fixtures": {
       "entry": [
         "src/fixture/index.ts",

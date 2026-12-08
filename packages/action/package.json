@@ -1,0 +1,31 @@
+{
+  "name": "@versionflow/action",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build": "rimraf dist && tsc",
+    "check-types": "tsc --noEmit -p tsconfig.eslint.json",
+    "lint": "eslint .",
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@versionflow/eslint-config": "workspace:*",
+    "@versionflow/typescript-config": "workspace:*",
+    "eslint": "catalog:",
+    "rimraf": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "simple-git": "catalog:",
+    "zod": "catalog:"
+  }
+}
