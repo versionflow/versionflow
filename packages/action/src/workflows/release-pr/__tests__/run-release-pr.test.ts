@@ -242,6 +242,9 @@ describe('runReleasePr', { timeout: 30_000 }, () => {
   it('describes the release since the previous one', async () => {
     const { repo, cut: previousCut } = await createReleasableRepo();
     const previousRelease = 'd'.repeat(40);
+    const mergeCommitSha = await pushToMain(repo, 'Release main (#3)', {
+      'packages/a/CHANGELOG.md': '# a\n',
+    });
     const untracked = await pushToMain(repo, 'chore: tidy', { 'a.txt': 'a\n' });
     const cut = await pushToMain(repo, 'feat: more', {
       '.versionflow/stable/more.md': 'more\n',
@@ -255,7 +258,7 @@ describe('runReleasePr', { timeout: 30_000 }, () => {
           headSha: previousRelease,
           headRef: BRANCH,
           baseRef: 'main',
-          mergeCommitSha: 'e'.repeat(40),
+          mergeCommitSha,
           sameRepository: true,
         },
       ],
@@ -450,6 +453,21 @@ _1 commit on \`main\` is not in this release._
     expect(methodsOf(github)).not.toContain('updatePullRequest');
   });
 
+  it('keeps the description of a frozen pull request when the new count does not fit', async () => {
+    const { repo, cut } = await createReleasableRepo();
+    const head = await pushReleaseBranch(repo, cut);
+    await pushToMain(repo, 'docs: more', { 'a.txt': 'a\n' });
+    const github = createFakeGitHub({
+      open: { ...OPEN, headSha: head, body: OPEN.body.padEnd(65_536, 'x') },
+    });
+
+    const result = await run(repo, github, { inputs: { freeze: true } });
+
+    expect(result).toMatchObject({ state: 'frozen', failed: false });
+    expect(github.statuses[head]?.state).toBe('success');
+    expect(methodsOf(github)).not.toContain('updatePullRequest');
+  });
+
   it('rebuilds a draft with freeze', async () => {
     const { repo, cut } = await createReleasableRepo();
     const head = await pushReleaseBranch(repo, cut);
@@ -582,6 +600,28 @@ _1 commit on \`main\` is not in this release._
       messages: ['The cut is not on main.'],
     });
   });
+
+  it.each([{ freeze: false }, { freeze: true }])(
+    'fails before the build when HEAD is not on the base branch with %o',
+    async (inputs) => {
+      const { repo } = await createReleasableRepo();
+      await repo.commit('never pushed');
+      const github = createFakeGitHub();
+      const cli = createFakeCli(repo, RELEASE);
+      const version = vi.spyOn(cli, 'version');
+
+      const result = await run(repo, github, { inputs, cli });
+
+      expect(result).toMatchObject({
+        state: undefined,
+        failed: true,
+        messages: ['The cut is not on main.'],
+      });
+      expect(version).not.toHaveBeenCalled();
+      expect(await readRemote(repo, BRANCH)).toBe('');
+      expect(methodsOf(github)).toEqual(['findOpenPullRequest']);
+    },
+  );
 
   it('fails when the release of a named cut is out of date', async () => {
     const { repo, cut } = await createReleasableRepo();

@@ -1,10 +1,10 @@
 import type { ParseResult } from '../../shared/types/parse-result.js';
 import { DEFAULT_BODY_HEADER } from './default-body-header.js';
+import { MAX_BODY_LENGTH } from './max-body-length.js';
 import type { ReleasePrBodyInput } from './release-pr-body-input.js';
 import { RELEASE_PR_BODY_MARKERS } from './release-pr-body-markers.js';
 import { renderBehindBlock } from './render-behind-block.js';
 
-const MAX_BODY_LENGTH = 65_536;
 const CHANGELOG_LEFT_OUT =
   '_The changelog entries were left out: the description would be too long._';
 const COMMITS_LEFT_OUT =

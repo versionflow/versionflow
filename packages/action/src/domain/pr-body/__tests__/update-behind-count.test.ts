@@ -25,6 +25,18 @@ describe('updateBehindCount', () => {
     );
   });
 
+  it('returns the body unchanged when the new text would make it too long', () => {
+    const body =
+      '<!-- versionflow:behind:start -->\n<!-- versionflow:behind:end -->';
+    const input = { behindCount: 3, baseBranch: 'main' };
+    // The new line and its line break are 47 characters long.
+    const fits = body.padEnd(65_536 - 47, 'x');
+    const tooLong = body.padEnd(65_536 - 46, 'x');
+
+    expect(updateBehindCount(fits, input)).toHaveLength(65_536);
+    expect(updateBehindCount(tooLong, input)).toBe(tooLong);
+  });
+
   it('returns a body without the markers unchanged', () => {
     expect(
       updateBehindCount('Hand written', {

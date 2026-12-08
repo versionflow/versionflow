@@ -8,7 +8,8 @@ const CHANGESET_FILE = /^\.versionflow\/[^/]+\/[^/]+\.md$/;
 /**
  * Reads what the description says about the commits around the cut: those since
  * the cut of the newest merged release pull request, when that is known, and
- * those on the base branch after this cut.
+ * those on the base branch after this cut. The merge commit of that pull request
+ * does not count as a commit without a changeset.
  */
 export async function collectReleaseRange(input: {
   git: GitClient;
@@ -27,8 +28,8 @@ export async function collectReleaseRange(input: {
   const { git, context, cut } = input;
   const behindCount = (await git.listFirstParentCommits(cut, input.tip)).length;
 
-  const previousCut = await findPreviousCut(input);
-  if (previousCut === undefined || !(await git.fetchCommit(previousCut))) {
+  const previous = await findPreviousRelease(input);
+  if (previous === undefined || !(await git.fetchCommit(previous.cut))) {
     return {
       compareUrl: undefined,
       commitsWithoutChangeset: undefined,
@@ -36,12 +37,13 @@ export async function collectReleaseRange(input: {
     };
   }
 
-  const commits = await git.listFirstParentCommits(previousCut, cut);
+  const commits = await git.listFirstParentCommits(previous.cut, cut);
   return {
-    compareUrl: `${context.serverUrl}/${context.repository}/compare/${previousCut}...${cut}`,
+    compareUrl: `${context.serverUrl}/${context.repository}/compare/${previous.cut}...${cut}`,
     commitsWithoutChangeset: commits
       .filter(
-        ({ addedFiles }) =>
+        ({ sha, addedFiles }) =>
+          sha !== previous.mergeCommitSha &&
           !addedFiles.some((path) => CHANGESET_FILE.test(path)),
       )
       .map(({ sha, subject }) => ({ sha, subject })),
@@ -49,16 +51,19 @@ export async function collectReleaseRange(input: {
   };
 }
 
-async function findPreviousCut(input: {
+async function findPreviousRelease(input: {
   github: GitHubClient;
   branch: string;
   baseBranch: string;
-}): Promise<string | undefined> {
+}): Promise<{ cut: string; mergeCommitSha: string } | undefined> {
   const merged = await input.github.findNewestMergedPullRequest({
     head: input.branch,
     base: input.baseBranch,
   });
   if (merged === undefined) return undefined;
   const message = await input.github.getCommitMessage(merged.headSha);
-  return message === undefined ? undefined : parseCutTrailer(message);
+  const cut = message === undefined ? undefined : parseCutTrailer(message);
+  return cut === undefined
+    ? undefined
+    : { cut, mergeCommitSha: merged.mergeCommitSha };
 }

@@ -60,13 +60,11 @@ export async function runReleasePr(input: {
     return fail([`The branch ${baseBranch} does not exist on the remote.`]);
   }
 
-  if (cut !== undefined) {
-    if (head !== cut) {
-      return fail(['The workflow must check out the commit named by `cut`.']);
-    }
-    if (!(await git.isOnFirstParentHistory(cut, tip))) {
-      return fail([`The cut is not on ${baseBranch}.`]);
-    }
+  if (cut !== undefined && head !== cut) {
+    return fail(['The workflow must check out the commit named by `cut`.']);
+  }
+  if (!(await git.isOnFirstParentHistory(head, tip))) {
+    return fail([`The cut is not on ${baseBranch}.`]);
   }
 
   if (inputs.freeze && open && !open.draft && cut === undefined) {

@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { readJsonFile } from '../fs/index.js';
+import { readEnvironment } from '../process/index.js';
 import type { ParseResult } from '../../shared/types/parse-result.js';
 import type { CliRunner } from '../../shared/types/cli-runner.js';
 import { parsePublishReport } from './parse-publish-report.js';
@@ -7,13 +8,16 @@ import { parseVersionReport } from './parse-version-report.js';
 
 /**
  * Runs the CLI in `cwd`. `command` is split on whitespace and executed without
- * a shell, so it takes no quoting.
+ * a shell, so it takes no quoting. It gets the process environment without
+ * `INPUT_TOKEN`.
  */
 export function createCliRunner(input: {
   command: string;
   cwd: string;
 }): CliRunner {
   const [file = '', ...prefix] = input.command.trim().split(/\s+/);
+  const environment = readEnvironment();
+  delete environment['INPUT_TOKEN'];
   const run = (args: string[]) =>
     new Promise<{ exitCode: number; stdout: string; output: string }>(
       (resolve) => {
@@ -21,7 +25,7 @@ export function createCliRunner(input: {
           file,
           [...prefix, ...args],
           // The default buffer limit would kill a long publish part-way.
-          { cwd: input.cwd, maxBuffer: Infinity },
+          { cwd: input.cwd, env: environment, maxBuffer: Infinity },
           (error, stdout, stderr) => {
             const output = stdout + stderr;
             resolve({
