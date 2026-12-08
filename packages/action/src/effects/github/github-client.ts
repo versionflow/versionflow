@@ -1,6 +1,6 @@
-import type { CommitStatus } from './commit-status.js';
 import type { MergedPullRequest } from './merged-pull-request.js';
 import type { PullRequest } from './pull-request.js';
+import type { CommitStatus } from '../../shared/types/commit-status.js';
 
 /**
  * Operations on one GitHub repository; `head` is a branch of that repository. A
