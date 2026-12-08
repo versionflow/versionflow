@@ -2,6 +2,8 @@
 
 The end-to-end suite for the VersionFlow CLI. Every test here spawns the
 **built** CLI as a real subprocess against a real, disposable git repo on disk.
+The `action` project spawns the built GitHub Actions of `packages/action`
+instead, and those run the built CLI.
 
 The machinery that builds those repos and runs the CLI is
 `@versionflow/test-fixtures`; this package is only the tests plus the registry
@@ -12,8 +14,8 @@ wiring they need. The hand-driven sandbox that shares the same machinery is
 
 | File                                                              | Responsibility                                                                                                                                                                                    |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vitest.config.ts`                                                | Seven projects: `version`, `status`, `validate`, `changeset`, `init`, `characterization` (no registry) and `publish` (Verdaccio `globalSetup`)                                                    |
-| `src/registry/global-setup.ts`                                    | Starts one Verdaccio instance per run for the `publish` project                                                                                                                                   |
+| `vitest.config.ts`                                                | Eight projects: `version`, `status`, `validate`, `changeset`, `init`, `characterization` (no registry), `action` and `publish` (Verdaccio `globalSetup`)                                          |
+| `src/registry/global-setup.ts`                                    | Starts one Verdaccio instance per run for the `publish` and `action` projects                                                                                                                     |
 | `src/registry/registry-url.ts`                                    | `inject`s that instance's URL into a test                                                                                                                                                         |
 | `src/yarn/global-setup.ts`                                        | Checks Corepack can run the Yarn fixtures' pinned Yarn before the `publish` project starts                                                                                                        |
 | `bin/yarn`                                                        | `yarn` shim on the `publish` project's `PATH`: `exec corepack yarn "$@"`                                                                                                                          |
@@ -47,6 +49,10 @@ wiring they need. The hand-driven sandbox that shares the same machinery is
 | `src/hold-lib-publish.ts`                                         | Holds a package's publish in a lifecycle script until the test releases it, and cleans up every process the test started                                                                          |
 | `src/processes/*.ts`                                              | The process tree from `ps`: descendants and children of a pid, and which pids still run (a zombie counts as gone)                                                                                 |
 | `src/wait-for.ts`                                                 | Polls a condition until it holds or a timeout passes                                                                                                                                              |
+| `__tests__/action/*.test.ts`                                      | The built `release-pr` and `publish` actions against the real CLI, git, the run's registry and a GitHub API stub                                                                                  |
+| `src/action/run-action.ts`                                        | Runs a built action entry file as a runner would and reads the outputs it wrote                                                                                                                   |
+| `src/action/start-github-stub.ts`                                 | An in-memory GitHub API on `node:http` that records every request                                                                                                                                 |
+| `src/action/add-bare-origin.ts`                                   | Gives a fixture a bare `origin` with `main` pushed                                                                                                                                                |
 
 ## Running it
 
@@ -56,7 +62,8 @@ pnpm --filter @versionflow/e2e e2e                     # just this package, no b
 pnpm --filter @versionflow/e2e e2e --project version   # only the version suite
 pnpm --filter @versionflow/e2e e2e --project changeset # only the changeset suite
 pnpm --filter @versionflow/e2e e2e --project init      # only the init suite
-pnpm --filter @versionflow/e2e e2e --project publish   # only the Verdaccio-backed project
+pnpm --filter @versionflow/e2e e2e --project publish   # only the Verdaccio-backed publish suite
+pnpm --filter @versionflow/e2e e2e --project action    # only the GitHub Actions suite
 pnpm --filter @versionflow/e2e exec vitest run __tests__/version/stable-bumps.test.ts
 ```
 
