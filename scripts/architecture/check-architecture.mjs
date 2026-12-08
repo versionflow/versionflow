@@ -77,7 +77,7 @@ const packageLayouts = {
     'effects',
     'test-support',
   ],
-  'packages/action/src': ['domain', 'effects', 'shared'],
+  'packages/action/src': ['domain', 'effects', 'shared', 'test-support'],
 };
 const moduleKinds = ['domain', 'effects', 'workflows'];
 

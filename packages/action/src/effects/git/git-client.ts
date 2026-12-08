@@ -1,0 +1,42 @@
+/**
+ * Git operations on the repository whose root is the client's `cwd`; `origin`
+ * is the remote and paths are relative to the root.
+ */
+export type GitClient = {
+  resolveCommit(ref: string): Promise<string | undefined>;
+  /** Fetches `origin/<branch>`; its sha, or `undefined` when the branch does not exist. */
+  fetchBranch(branch: string): Promise<string | undefined>;
+  fetchCommit(sha: string): Promise<boolean>;
+  isOnFirstParentHistory(commit: string, tip: string): Promise<boolean>;
+  getParents(commit: string): Promise<string[]>;
+  getMessage(commit: string): Promise<string>;
+  getTree(commit: string): Promise<string>;
+  readFile(commit: string, path: string): Promise<string | undefined>;
+  listFiles(commit: string, directory: string): Promise<string[]>;
+  listChangedFiles(
+    from: string,
+    to: string,
+  ): Promise<{ path: string; status: 'added' | 'modified' | 'deleted' }[]>;
+  /** Commits of `from..to` on the first-parent line, oldest first. */
+  listFirstParentCommits(
+    from: string,
+    to: string,
+  ): Promise<{ sha: string; subject: string; addedFiles: string[] }[]>;
+  /** Points the local branch at HEAD, creating it if needed, and switches to it. */
+  switchToLocalBranch(name: string): Promise<void>;
+  /** Commits exactly these paths on top of HEAD and returns the new sha. */
+  commitFiles(input: {
+    paths: string[];
+    removedPaths: string[];
+    message: string;
+  }): Promise<string>;
+  /** Pushes HEAD to `origin/<branch>` only if the remote head is `expectedRemoteSha` (`undefined`: the branch must not exist). */
+  pushBranch(input: {
+    branch: string;
+    expectedRemoteSha: string | undefined;
+  }): Promise<{ ok: true } | { ok: false; reason: string }>;
+  deleteRemoteBranch(branch: string): Promise<void>;
+  pushTags(
+    names: string[],
+  ): Promise<{ pushed: string[]; failed: { name: string; error: string }[] }>;
+};

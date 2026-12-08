@@ -1,0 +1,457 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { createTestRepo } from '../../../test-support/create-test-repo.js';
+import { createGitClient } from '../create-git-client.js';
+
+const SERVER_URL = 'https://github.com';
+// base64 of "x-access-token:SECRET-TOKEN"
+const BASIC = 'eC1hY2Nlc3MtdG9rZW46U0VDUkVULVRPS0VO';
+
+describe('createGitClient', () => {
+  it('resolves a ref to a commit, or undefined', async () => {
+    const repo = await createTestRepo();
+    const sha = await repo.commit('base');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.resolveCommit('main')).toBe(sha);
+    expect(await client.resolveCommit('nope')).toBeUndefined();
+  });
+
+  it('fetches a branch of origin, or returns undefined without one', async () => {
+    const repo = await createTestRepo();
+    const sha = await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'HEAD:refs/heads/r');
+    await repo.git('update-ref', '-d', 'refs/remotes/origin/r');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.fetchBranch('r')).toBe(sha);
+    expect(await repo.git('rev-parse', 'origin/r')).toBe(sha);
+    expect(await client.fetchBranch('missing')).toBeUndefined();
+  });
+
+  it('fetches a commit the repository does not have', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'main');
+    await repo.git('clone', '-q', repo.remoteDir, '../other');
+    await repo.git('-C', '../other', 'commit', '--allow-empty', '-qm', 'more');
+    await repo.git('-C', '../other', 'push', '-q', 'origin', 'main');
+    const sha = await repo.git('-C', '../other', 'rev-parse', 'HEAD');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.fetchCommit(sha)).toBe(true);
+    expect(await repo.git('cat-file', '-t', sha)).toBe('commit');
+    expect(await client.fetchCommit('0'.repeat(40))).toBe(false);
+  });
+
+  it('does not count a commit behind a second parent as first-parent history', async () => {
+    const repo = await createTestRepo();
+    const base = await repo.commit('base');
+    await repo.git('switch', '-q', '-c', 'side');
+    const side = await repo.commit('side');
+    await repo.git('switch', '-q', 'main');
+    await repo.git('merge', '-q', '--no-ff', '-m', 'merge', 'side');
+    const tip = await repo.git('rev-parse', 'HEAD');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.isOnFirstParentHistory(base, tip)).toBe(true);
+    expect(await client.isOnFirstParentHistory(side, tip)).toBe(false);
+  });
+
+  it('reads the parents, message and tree of a commit', async () => {
+    const repo = await createTestRepo();
+    const base = await repo.commit('base');
+    const sha = await repo.commit('Release main\n\nCut: abc');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.getParents(sha)).toEqual([base]);
+    expect(await client.getParents(base)).toEqual([]);
+    expect(await client.getMessage(sha)).toBe('Release main\n\nCut: abc');
+    expect(await client.getTree(sha)).toBe(
+      '4b825dc642cb6eb9a060e54bf8d69288fbee4904',
+    );
+  });
+
+  it('reads a file of a commit, or undefined for a missing path', async () => {
+    const repo = await createTestRepo();
+    await repo.write('dir/a.txt', 'one\n');
+    const sha = await repo.commit('base');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.readFile(sha, 'dir/a.txt')).toBe('one\n');
+    expect(await client.readFile(sha, 'dir/b.txt')).toBeUndefined();
+    expect(await client.readFile(sha, 'dir')).toBeUndefined();
+  });
+
+  it('lists the files below a directory of a commit', async () => {
+    const repo = await createTestRepo();
+    await repo.write('dir/a.txt', '1');
+    await repo.write('dir/sub/é.md', '2');
+    await repo.write('other.txt', '3');
+    const sha = await repo.commit('base');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.listFiles(sha, 'dir')).toEqual([
+      'dir/a.txt',
+      'dir/sub/é.md',
+    ]);
+    expect(await client.listFiles(sha, 'missing')).toEqual([]);
+  });
+
+  it('lists what changed between two commits, a rename as two changes', async () => {
+    const repo = await createTestRepo();
+    await repo.write('a.txt', 'same content');
+    const from = await repo.commit('base');
+    await repo.git('mv', 'a.txt', 'b.txt');
+    const to = await repo.commit('rename');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.listChangedFiles(from, to)).toEqual([
+      { path: 'a.txt', status: 'deleted' },
+      { path: 'b.txt', status: 'added' },
+    ]);
+  });
+
+  it('lists first-parent commits oldest first with their added files', async () => {
+    const repo = await createTestRepo();
+    await repo.write('a.txt', '1');
+    const from = await repo.commit('base');
+    await repo.git('switch', '-q', '-c', 'side');
+    await repo.write('side.md', 's');
+    await repo.commit('side');
+    await repo.git('switch', '-q', 'main');
+    await repo.git('merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+    const merge = await repo.git('rev-parse', 'HEAD');
+    await repo.write('a.txt', '2');
+    const edit = await repo.commit('edit a');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.listFirstParentCommits(from, edit)).toEqual([
+      { sha: merge, subject: 'merge side', addedFiles: ['side.md'] },
+      { sha: edit, subject: 'edit a', addedFiles: [] },
+    ]);
+  });
+
+  it('switches to a local branch at HEAD, moving an existing one', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('branch', 'r');
+    const head = await repo.commit('next');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    await client.switchToLocalBranch('r');
+
+    expect(await repo.git('symbolic-ref', '--short', 'HEAD')).toBe('r');
+    expect(await repo.git('rev-parse', 'HEAD')).toBe(head);
+  });
+
+  it('commits only the named paths', async () => {
+    const repo = await createTestRepo();
+    await repo.write('a.txt', '1');
+    await repo.write('gone.md', 'x');
+    await repo.commit('base');
+    await repo.write('a.txt', '2');
+    await repo.write('stray.log', 'noise');
+    await repo.write('staged.log', 'noise');
+    await repo.git('add', 'staged.log');
+    await repo.git('rm', '-q', '--cached', 'gone.md');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    const sha = await client.commitFiles({
+      paths: ['a.txt'],
+      removedPaths: ['gone.md'],
+      message: 'Release main',
+    });
+
+    expect(await repo.git('rev-parse', 'HEAD')).toBe(sha);
+    expect(await client.listChangedFiles(`${sha}~1`, sha)).toEqual([
+      { path: 'a.txt', status: 'modified' },
+      { path: 'gone.md', status: 'deleted' },
+    ]);
+  });
+
+  it('commits as the configured user', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('config', 'user.name', 'Ada');
+    await repo.git('config', 'user.email', 'ada@versionflow.test');
+    await repo.write('a.txt', '1');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    await client.commitFiles({
+      paths: ['a.txt'],
+      removedPaths: [],
+      message: 'm',
+    });
+
+    expect(await repo.git('log', '-1', '--format=%an <%ae>|%cn <%ce>')).toBe(
+      'Ada <ada@versionflow.test>|Ada <ada@versionflow.test>',
+    );
+  });
+
+  it('commits as github-actions[bot] unless both name and email are set', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('config', 'user.name', 'Ada');
+    await repo.write('a.txt', '1');
+    vi.stubEnv('HOME', repo.remoteDir);
+    vi.stubEnv('XDG_CONFIG_HOME', repo.remoteDir);
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    await client.commitFiles({
+      paths: ['a.txt'],
+      removedPaths: [],
+      message: 'm',
+    });
+
+    expect(await repo.git('log', '-1', '--format=%an <%ae>|%cn <%ce>')).toBe(
+      'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>|github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>',
+    );
+  });
+
+  it('creates a branch only when it does not exist', async () => {
+    const repo = await createTestRepo();
+    const first = await repo.commit('base');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(
+      await client.pushBranch({ branch: 'r', expectedRemoteSha: undefined }),
+    ).toEqual({ ok: true });
+    await repo.commit('next');
+    expect(
+      await client.pushBranch({ branch: 'r', expectedRemoteSha: undefined }),
+    ).toEqual({
+      ok: false,
+      reason: 'The remote branch "r" is not at the commit this run read.',
+    });
+    expect(await repo.git('ls-remote', 'origin', 'refs/heads/r')).toContain(
+      first,
+    );
+  });
+
+  it('overwrites a remote branch that is at the expected commit', async () => {
+    const repo = await createTestRepo();
+    const first = await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'HEAD:refs/heads/r');
+    await repo.git('commit', '-q', '--amend', '--allow-empty', '-m', 'redone');
+    const redone = await repo.git('rev-parse', 'HEAD');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(
+      await client.pushBranch({ branch: 'r', expectedRemoteSha: first }),
+    ).toEqual({ ok: true });
+    expect(await repo.git('ls-remote', 'origin', 'refs/heads/r')).toContain(
+      redone,
+    );
+  });
+
+  it('refuses to push when the remote branch moved', async () => {
+    const repo = await createTestRepo();
+    const firstSha = await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'HEAD:refs/heads/r');
+    await repo.git('clone', '-q', '-b', 'r', repo.remoteDir, '../other');
+    await repo.git('-C', '../other', 'commit', '--allow-empty', '-qm', 'moved');
+    await repo.git('-C', '../other', 'push', '-q', 'origin', 'r');
+    const movedSha = await repo.git('-C', '../other', 'rev-parse', 'HEAD');
+    await repo.commit('mine');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(
+      await client.pushBranch({ branch: 'r', expectedRemoteSha: firstSha }),
+    ).toEqual({
+      ok: false,
+      reason: 'The remote branch "r" is not at the commit this run read.',
+    });
+    expect(await repo.git('ls-remote', 'origin', 'refs/heads/r')).toContain(
+      movedSha,
+    );
+  });
+
+  it('deletes a remote branch', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'HEAD:refs/heads/r');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    await client.deleteRemoteBranch('r');
+
+    expect(await repo.git('ls-remote', 'origin', 'refs/heads/r')).toBe('');
+  });
+
+  it('pushes new tags and leaves a conflicting tag alone', async () => {
+    const repo = await createTestRepo();
+    const first = await repo.commit('base');
+    await repo.git('tag', 'pkg@1.0.0');
+    await repo.git('push', '-q', 'origin', 'refs/tags/pkg@1.0.0');
+    await repo.git('tag', '-d', 'pkg@1.0.0');
+    await repo.commit('next');
+    await repo.git('tag', 'pkg@1.0.0');
+    await repo.git('tag', 'pkg@1.1.0');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.pushTags(['pkg@1.0.0', 'pkg@1.1.0'])).toEqual({
+      pushed: ['pkg@1.1.0'],
+      failed: [
+        {
+          name: 'pkg@1.0.0',
+          error: 'The tag already exists on the remote at another commit.',
+        },
+      ],
+    });
+    expect(
+      await repo.git('ls-remote', 'origin', 'refs/tags/pkg@1.0.0'),
+    ).toContain(first);
+  });
+
+  it('reports a tag already on the remote at the same commit as pushed', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('tag', 'light');
+    await repo.git('tag', '-a', '-m', 'remote', 'annotated');
+    await repo.git('push', '-q', 'origin', 'light', 'annotated');
+    await repo.git('tag', '-f', 'annotated', 'HEAD');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.pushTags(['light', 'annotated'])).toEqual({
+      pushed: ['light', 'annotated'],
+      failed: [],
+    });
+  });
+
+  it('sends the token as the only authorization header and keeps it out of config and errors', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('tag', 'v1');
+    const received: string[] = [];
+    const server = createServer((request, response) => {
+      received.push(
+        ...request.rawHeaders.filter((value) => value.startsWith('basic ')),
+      );
+      response.writeHead(403).end();
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    onTestFinished(() => {
+      server.close();
+    });
+    const url = `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`;
+    await repo.git('remote', 'set-url', 'origin', `${url}/repo.git`);
+    await repo.git(
+      'config',
+      `http.${url}/.extraheader`,
+      'AUTHORIZATION: basic persisted',
+    );
+    const config = await repo.git('config', '--local', '--list');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: 'SECRET-TOKEN',
+      serverUrl: url,
+    });
+
+    const errors = await Promise.all(
+      [client.fetchBranch('r'), client.deleteRemoteBranch('r')].map((call) =>
+        call.then(() => 'resolved', String),
+      ),
+    );
+    const push = await client.pushBranch({
+      branch: 'r',
+      expectedRemoteSha: undefined,
+    });
+    const tags = await client.pushTags(['v1']);
+    const fetched = await client.fetchCommit('0'.repeat(40));
+
+    const output = JSON.stringify([errors, push, tags]);
+    expect(errors).toEqual([
+      expect.stringContaining('403'),
+      expect.stringContaining('403'),
+    ]);
+    expect(push).toEqual({ ok: false, reason: expect.any(String) as string });
+    expect(tags.pushed).toEqual([]);
+    expect(fetched).toBe(false);
+    expect(output).not.toContain('SECRET-TOKEN');
+    expect(output).not.toContain(BASIC);
+    expect(new Set(received)).toEqual(new Set([`basic ${BASIC}`]));
+    expect(await repo.git('config', '--local', '--list')).toBe(config);
+  });
+});

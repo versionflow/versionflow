@@ -16,6 +16,7 @@
     "test": "vitest"
   },
   "dependencies": {
+    "simple-git": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
