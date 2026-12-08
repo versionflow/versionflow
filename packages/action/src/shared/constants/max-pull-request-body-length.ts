@@ -1,1 +1,0 @@
-export const MAX_PULL_REQUEST_BODY_LENGTH = 65_536;

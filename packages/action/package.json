@@ -23,9 +23,5 @@
     "rimraf": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "dependencies": {
-    "simple-git": "catalog:",
-    "zod": "catalog:"
   }
 }
