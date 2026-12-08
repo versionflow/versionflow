@@ -1,4 +1,4 @@
-import type { PublishReport } from '../../shared/types/publish-report.js';
+import type { PublishReport } from './publish-report.js';
 import type { VersionReport } from './version-report.js';
 
 /** `output` is what the CLI printed: stdout followed by stderr. */

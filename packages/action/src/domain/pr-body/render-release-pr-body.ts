@@ -12,8 +12,8 @@ const COMMITS_LEFT_OUT =
 
 /**
  * The marked region of the release pull request description, at most 65,536
- * characters. The commit list is left out first, then the changelog entries;
- * a problem when it is still too long.
+ * characters together with `reservedLength`. The commit list is left out first,
+ * then the changelog entries; a problem when it is still too long.
  */
 export function renderReleasePrBody(
   input: ReleasePrBodyInput,
@@ -41,13 +41,17 @@ export function renderReleasePrBody(
     ]
       .filter((section) => section !== undefined)
       .join('\n\n');
-    if (region.length <= MAX_BODY_LENGTH) return { ok: true, value: region };
+    if (region.length + input.reservedLength <= MAX_BODY_LENGTH) {
+      return { ok: true, value: region };
+    }
   }
 
   return {
     ok: false,
     problems: [
-      '`body-header`, `body-footer` and the package table are longer than 65,536 characters together.',
+      input.reservedLength === 0
+        ? '`body-header`, `body-footer` and the package table are longer than 65,536 characters together.'
+        : '`body-header`, `body-footer`, the package table and the text added to the description by hand are longer than 65,536 characters together.',
     ],
   };
 }

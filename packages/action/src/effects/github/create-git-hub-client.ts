@@ -1,9 +1,9 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 
-import type { GitHubClient } from './github-client.js';
-import type { MergedPullRequest } from './merged-pull-request.js';
-import type { PullRequest } from './pull-request.js';
+import type { GitHubClient } from '../../shared/types/github-client.js';
+import type { MergedPullRequest } from '../../shared/types/merged-pull-request.js';
+import type { PullRequest } from '../../shared/types/pull-request.js';
 
 const API_VERSION = '2022-11-28';
 const STATUS_DESCRIPTION_LIMIT = 140;

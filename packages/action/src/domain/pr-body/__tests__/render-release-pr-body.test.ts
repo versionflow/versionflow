@@ -9,6 +9,7 @@ const INPUT = {
   compareUrl: 'https://github.com/o/r/compare/v1...aaaaaaa',
   behindCount: 2,
   baseBranch: 'main',
+  reservedLength: 0,
   packages: [
     { name: '@o/a', currentVersion: '1.0.0', newVersion: '1.1.0' },
     { name: '@o/b', currentVersion: '2.0.0', newVersion: '2.0.1' },
@@ -147,6 +148,40 @@ describe('renderReleasePrBody', () => {
       ok: false,
       problems: [
         '`body-header`, `body-footer` and the package table are longer than 65,536 characters together.',
+      ],
+    });
+  });
+
+  it('leaves room for the text outside the region', () => {
+    const input = {
+      ...INPUT,
+      changelog: [
+        {
+          package: '@o/a',
+          version: '1.1.0',
+          entries: [{ label: 'Features', message: 'y'.repeat(60_000) }],
+        },
+      ],
+    };
+    const alone = renderReleasePrBody(input);
+    const besideText = renderReleasePrBody({
+      ...input,
+      reservedLength: 10_000,
+    });
+    expect(alone.ok && alone.value).toContain('yyy');
+    expect(besideText.ok && besideText.value.length).toBeLessThanOrEqual(
+      55_536,
+    );
+    expect(besideText.ok && besideText.value).toContain(
+      '_The changelog entries were left out: the description would be too long._',
+    );
+  });
+
+  it('fails when the text outside the region leaves no room', () => {
+    expect(renderReleasePrBody({ ...INPUT, reservedLength: 65_500 })).toEqual({
+      ok: false,
+      problems: [
+        '`body-header`, `body-footer`, the package table and the text added to the description by hand are longer than 65,536 characters together.',
       ],
     });
   });

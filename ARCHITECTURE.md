@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — parses GitHub Actions inputs, runs the `versionflow` command and reads its reports, decides whether a release pull request is current, renders its description, reads the runner's variables and event payload, writes its output and job summary files, runs the git operations of a release and calls the GitHub API. Private, not published to npm.
+- `packages/action` — the `release-pr` GitHub Action (`release-pr/action.yml`), which keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. It also has the input parsing, report reading and tag pushes of a publish run. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -112,6 +112,9 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 
 | Module                     | Role                                                                                                                                           |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                 |
+| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                            |
+| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                       |
 | `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                |
 | `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                      |
 | `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                               |
@@ -212,6 +215,7 @@ Workflows are the exception to "decide in domain, act in effects". They take the
 - `current-branch-release-plan` — reads the branch, then loads the inputs that branch selects, then plans; `status` and `version` share the sequence, so a `status` that passes means the checks of `version` pass too.
 - `read-changesets` — the workspace packages are asked for only once a changeset's front matter passes the schema, and a file that fails to read (or whose packages cannot be had) becomes that file's problem while the next file is still read; `validate` and `current-branch-release-plan` share the sequence.
 - `detect-changed-packages` — which refs are diffed depends on earlier git answers (remotes, existing refs, distances), and every failure must end as "no suggestion" rather than stop the command; `changeset` and `publish-snapshot` share the sequence.
+- `release-pr` — in `packages/action`; the base branch and the release branch can move while the CLI builds the release, so both are read again after the build, and whether to push, and then whether to write the pull request, depends on those answers.
 
 ## Tests
 

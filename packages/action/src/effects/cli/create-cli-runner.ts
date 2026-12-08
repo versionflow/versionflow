@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { readJsonFile } from '../fs/index.js';
 import type { ParseResult } from '../../shared/types/parse-result.js';
-import type { CliRunner } from './cli-runner.js';
+import type { CliRunner } from '../../shared/types/cli-runner.js';
 import { parsePublishReport } from './parse-publish-report.js';
 import { parseVersionReport } from './parse-version-report.js';
 

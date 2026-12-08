@@ -14,4 +14,6 @@ export type ReleasePrBodyInput = {
   }[];
   /** `undefined` when there is no earlier release, so no range. */
   commitsWithoutChangeset: { sha: string; subject: string }[] | undefined;
+  /** Length of the text the description keeps outside the region; 0 for a new pull request. */
+  reservedLength: number;
 };
