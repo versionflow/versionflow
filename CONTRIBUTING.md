@@ -36,6 +36,7 @@ The commands for building, linting, testing, running one test or one end-to-end 
 - The exact output of every command is pinned by the characterization tests in `e2e/__tests__/characterization`. A snapshot change is a behaviour change. Make it on purpose and say so in the pull request.
 - The version-bump rules are specified in [`website/concepts/version-bump-rules.md`](website/concepts/version-bump-rules.md). Change the page and the tests together.
 - Update the page in `website/` that documents what you changed. Each command has a page in `website/commands/`.
+- A change to the behaviour of `@versionflow/cli` or `@versionflow/config` comes with a changeset in the same pull request. After `pnpm build`, run `pnpm cli changeset` from the repo root, then `pnpm cli validate`. A change that users of the packages do not see, such as a test, a refactor or a docs page, needs none.
 
 ## Before you open a pull request
 
