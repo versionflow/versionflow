@@ -37,4 +37,17 @@ describe('appendOutputs', () => {
       expect(['created', '[\n]'].join('\n')).not.toContain(block[2]);
     }
   });
+
+  it('gives every block a delimiter of its own', () => {
+    const file = path.join(directory, 'output');
+
+    appendOutputs(file, { a: '1', b: '2' });
+    appendOutputs(file, { c: '3' });
+
+    const delimiters = [
+      ...readFileSync(file, 'utf8').matchAll(OUTPUT_BLOCK),
+    ].map((block) => block[2]);
+    expect(delimiters).toHaveLength(3);
+    expect(new Set(delimiters).size).toBe(3);
+  });
 });
