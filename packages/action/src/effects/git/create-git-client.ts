@@ -6,6 +6,10 @@ const BOT_NAME = 'github-actions[bot]';
 const BOT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
 /** Variables simple-git refuses in an environment that is passed to it. */
 const GUARDED_VARIABLE = /^(git_.*|editor|visual|pager|prefix|ssh_askpass)$/i;
+/** The variable that holds the token; no git process receives it. */
+const HIDDEN_VARIABLE = 'INPUT_TOKEN';
+/** A hooks directory that holds no hook, so that no git call runs one. */
+const NO_HOOKS = 'core.hooksPath=/dev/null';
 const HEADER_VARIABLE = 'VERSIONFLOW_GIT_HEADER';
 const EMPTY_VARIABLE = 'VERSIONFLOW_GIT_NO_HEADER';
 const CHANGE_STATUSES = {
@@ -16,7 +20,8 @@ const CHANGE_STATUSES = {
 /**
  * A git client for the repository at `cwd`. With a `token`, the commands that
  * talk to `origin` authenticate to `serverUrl` with it; the token is not put in
- * arguments, URLs or git config files, and is removed from error messages.
+ * arguments, URLs or git config files, and is removed from error messages. No
+ * git call runs a hook, and none receives `INPUT_TOKEN` in its environment.
  */
 export function createGitClient(input: {
   cwd: string;
@@ -29,23 +34,31 @@ export function createGitClient(input: {
       ? undefined
       : Buffer.from(`x-access-token:${token}`).toString('base64');
 
+  const environment = () =>
+    Object.fromEntries(
+      Object.entries(readEnvironment()).filter(
+        ([name]) => name !== HIDDEN_VARIABLE && !GUARDED_VARIABLE.test(name),
+      ),
+    );
   // One simple-git instance per call: an instance queues its tasks.
-  const run = (args: string[]) => simpleGit({ baseDir: cwd }).raw(args);
+  const createGit = () =>
+    simpleGit({
+      baseDir: cwd,
+      config: [NO_HOOKS],
+      allowConfig: ['core.hooksPath'],
+    });
+
+  const run = (args: string[]) => createGit().env(environment()).raw(args);
 
   const runRemote = async (args: string[]): Promise<string> => {
     if (token === undefined || credential === undefined) return run(args);
 
     const key = `http.${input.serverUrl.replace(/\/+$/, '')}/.extraheader`;
-    const environment = Object.fromEntries(
-      Object.entries(readEnvironment()).filter(
-        ([name]) => !GUARDED_VARIABLE.test(name),
-      ),
-    );
 
     try {
-      return await simpleGit({ baseDir: cwd })
+      return await createGit()
         .env({
-          ...environment,
+          ...environment(),
           [EMPTY_VARIABLE]: '',
           [HEADER_VARIABLE]: `AUTHORIZATION: basic ${credential}`,
         })
@@ -243,7 +256,6 @@ export function createGitClient(input: {
       const identity = configured
         ? []
         : ['-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`];
-      // A hook could add files to the commit.
       await run([
         ...identity,
         'commit',
