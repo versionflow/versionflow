@@ -52,6 +52,27 @@ describe('identifyPublishCommit', () => {
     },
   );
 
+  it.each(['merge-commit', 'release-commit'] as const)(
+    'refuses an event of pull request #7 other than closed for %s',
+    (publishFrom) => {
+      expect(
+        identifyPublishCommit({
+          ...BRANCHES,
+          publishFrom,
+          event: {
+            ...MERGED,
+            action: 'edited',
+            headSha: HEAD,
+            mergeCommitSha: HEAD,
+          },
+        }),
+      ).toEqual({
+        ok: false,
+        reasons: ['Only the closed event of pull request #7 can publish.'],
+      });
+    },
+  );
+
   it.each([
     {
       change: { mergeCommitSha: OTHER },

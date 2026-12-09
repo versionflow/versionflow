@@ -37,6 +37,14 @@ export function identifyPublishCommit(input: {
     case 'workflow_dispatch':
       return { ok: true, commit: head, pullRequestNumber: undefined };
     case 'pull_request_target': {
+      if (event.action !== 'closed') {
+        return {
+          ok: false,
+          reasons: [
+            `Only the closed event of pull request #${String(event.number)} can publish.`,
+          ],
+        };
+      }
       const reasons =
         publishFrom === 'merge-commit'
           ? findMergeCommitProblems(event, head)
