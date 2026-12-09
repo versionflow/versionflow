@@ -169,6 +169,48 @@ describe('createGitClient', () => {
     ]);
   });
 
+  it('lists a commit without changes and one that adds several files', async () => {
+    const repo = await createTestRepo();
+    const from = await repo.commit('base');
+    const empty = await repo.commit('nothing');
+    await repo.write('b.txt', 'b');
+    await repo.write('.versionflow/changesets/c.md', 'c');
+    const added = await repo.commit('add two');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.listFirstParentCommits(from, added)).toEqual([
+      { sha: empty, subject: 'nothing', addedFiles: [] },
+      {
+        sha: added,
+        subject: 'add two',
+        addedFiles: ['.versionflow/changesets/c.md', 'b.txt'],
+      },
+    ]);
+  });
+
+  it('counts the first-parent commits of a range', async () => {
+    const repo = await createTestRepo();
+    const from = await repo.commit('base');
+    await repo.git('switch', '-q', '-c', 'side');
+    await repo.commit('side one');
+    await repo.commit('side two');
+    await repo.git('switch', '-q', 'main');
+    await repo.git('merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+    const tip = await repo.commit('after');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.countFirstParentCommits(from, tip)).toBe(2);
+    expect(await client.countFirstParentCommits(tip, tip)).toBe(0);
+  });
+
   it('switches to a local branch at HEAD, moving an existing one', async () => {
     const repo = await createTestRepo();
     await repo.commit('base');

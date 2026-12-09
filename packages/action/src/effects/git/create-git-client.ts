@@ -195,33 +195,28 @@ export function createGitClient(input: {
         ];
       });
     },
-    async listFirstParentCommits(from, to) {
+    async countFirstParentCommits(from, to) {
       const output = await run([
         'rev-list',
+        '--count',
         '--first-parent',
-        '--reverse',
         `${from}..${to}`,
       ]);
-      return Promise.all(
-        toLines(output).map(async (sha) => ({
-          sha,
-          subject: (await run(['log', '-1', '--format=%s', sha])).trimEnd(),
-          addedFiles: toEntries(
-            await run([
-              'log',
-              // Not `-1`: with a filter it would go on to an older commit.
-              '--no-walk',
-              '--diff-merges=first-parent',
-              '--no-renames',
-              '--diff-filter=A',
-              '--name-only',
-              '--format=',
-              '-z',
-              sha,
-            ]),
-          ),
-        })),
-      );
+      return Number(output.trim());
+    },
+    async listFirstParentCommits(from, to) {
+      const output = await run([
+        'log',
+        '--first-parent',
+        '--reverse',
+        '--diff-merges=first-parent',
+        '--no-renames',
+        '--name-status',
+        '-z',
+        '--format=%H%x00%s',
+        `${from}..${to}`,
+      ]);
+      return toCommits(output);
     },
     async switchToLocalBranch(name) {
       await run(['switch', '--quiet', '-C', name]);
@@ -309,6 +304,36 @@ function toMessage(error: unknown): string {
 
 function toLines(output: string): string[] {
   return output.split('\n').filter(Boolean);
+}
+
+/**
+ * The commits of `git log -z --name-status --format=%H%x00%s`: per commit its
+ * sha, its subject and, after a newline, pairs of status and path. A status is
+ * one letter, a sha is longer, which tells where the next commit starts.
+ */
+function toCommits(
+  output: string,
+): { sha: string; subject: string; addedFiles: string[] }[] {
+  const tokens = output.split('\0');
+  const commits: { sha: string; subject: string; addedFiles: string[] }[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const sha = (tokens[index] ?? '').replace(/^\n/, '');
+    if (sha === '') break;
+    const commit = {
+      sha,
+      subject: tokens[index + 1] ?? '',
+      addedFiles: [] as string[],
+    };
+    commits.push(commit);
+    index += 2;
+    while ((tokens[index] ?? '').replace(/^\n/, '').length === 1) {
+      const path = tokens[index + 1] ?? '';
+      if (tokens[index]?.endsWith('A') === true) commit.addedFiles.push(path);
+      index += 2;
+    }
+  }
+  return commits;
 }
 
 /** The entries of NUL-separated output. */
