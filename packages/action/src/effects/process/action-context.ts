@@ -6,7 +6,6 @@ export type ActionContext = {
   graphqlUrl: string;
   refName: string;
   refType: string;
-  sha: string;
   workspace: string;
   eventPath: string;
   outputPath: string;

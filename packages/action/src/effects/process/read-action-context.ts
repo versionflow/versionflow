@@ -10,7 +10,6 @@ export function readActionContext(): ActionContext {
     graphqlUrl: process.env['GITHUB_GRAPHQL_URL'] ?? '',
     refName: process.env['GITHUB_REF_NAME'] ?? '',
     refType: process.env['GITHUB_REF_TYPE'] ?? '',
-    sha: process.env['GITHUB_SHA'] ?? '',
     workspace: process.env['GITHUB_WORKSPACE'] ?? '',
     eventPath: process.env['GITHUB_EVENT_PATH'] ?? '',
     outputPath: process.env['GITHUB_OUTPUT'] ?? '',
