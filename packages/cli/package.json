@@ -1,6 +1,6 @@
 {
   "name": "@versionflow/cli",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Changesets reimagined — manage package versioning and multi-stage release flows in a monorepo",
   "keywords": [
     "versionflow",
