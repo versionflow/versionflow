@@ -8,6 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
+- `packages/action` — parses GitHub Actions inputs, reads the runner's variables and event payload, and writes its output and job summary files. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -28,7 +29,7 @@ Shippable packages never import `tools/*`, `e2e`, `playground` or `website`, and
 
 ## Module kinds
 
-Code in `packages/cli/src` and `packages/config/src` is one of four kinds.
+Code in `packages/cli/src`, `packages/config/src` and `packages/action/src` is one of four kinds.
 
 | Kind      | May do                                                                                                                                                    | May import                                                                                                                   |
 | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -107,6 +108,14 @@ Version-bump rules are specified in `website/concepts/version-bump-rules.md`; re
 
 The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRoot)`, `validateConfig`, `getSnapshotTagProblem`, `buildConfigJsonSchema`, `getConfigSchemaUrl`, the config, flow-state and problem types, and the path helpers `getConfigAbsolutePath` and `getFlowStateAbsolutePath`, which take the workspace root as an argument. It exports no generic filesystem helpers.
 
+`packages/action/src`:
+
+| Module            | Role                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `domain/inputs`   | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                               |
+| `effects/fs`      | Appends to the runner's output and job summary files; reads JSON files.                                                       |
+| `effects/process` | Reads the action inputs, the runner's `GITHUB_*` variables and the event payload; sets the exit code; writes lines to stdout. |
+
 ### Module notes
 
 - `domain/release-plan` — bump intents start from what the changesets ask for and grow in rounds until a round changes nothing. A round first gives every member of a `sameVersionPackages` batch the highest bump type any member holds, then adds a patch intent for each dependent whose range a new version leaves. The order inside a round matters: a package bumped as a batch member may push a dependent out of its range. The two steps also feed each other, because that dependent may be a member of another batch, so neither runs only once. A dependency cascade settles in one round; each batch chained to another adds a round. New versions are then computed per package from its current version, bump type and prerelease tag. Batch members share all three, so they land on the same version with no special handling.
@@ -148,21 +157,21 @@ A message with a styled value is built where the formatters can be called: in `d
 
 Each side-effect API may be imported only by the modules that own it.
 
-| API                                                                                       | Owned by                                                     |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `fs`, `node:fs`, `fs/promises`, `node:fs/promises`                                        | `effects/fs`, `effects/workspace`, `effects/package-manager` |
-| `child_process`, `node:child_process`                                                     | `effects/package-manager`                                    |
-| the `fetch` global                                                                        | `effects/package-manager`                                    |
-| `simple-git`                                                                              | `effects/git`                                                |
-| `@manypkg/get-packages`, `package-manager-detector`                                       | `effects/workspace`, `effects/package-manager`               |
-| `@inquirer/*`, `inquirer-grouped-checkbox`                                                | `effects/terminal`, `prompts/`, `commands/*/prompts/`        |
-| `chalk`, `chalk/*`                                                                        | `domain/formatting` (one file)                               |
-| the `process` global, `process`, `node:process`, `module`, `node:module`, `os`, `node:os` | `effects/process`                                            |
-| `console`                                                                                 | nowhere; use the logger in `effects/terminal`                |
-| `globalThis`, `global`                                                                    | nowhere; import the API from the module that owns it         |
-| dynamic `import()`                                                                        | nowhere; use a static import                                 |
-| any other Node built-in, with or without `node:`                                          | `effects/*`; elsewhere only `path` and `util` (see below)    |
-| `resolveConfigAndFlowStates` from `@versionflow/config`                                   | `effects/config`                                             |
+| API                                                                                       | Owned by                                                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `fs`, `node:fs`, `fs/promises`, `node:fs/promises`                                        | `effects/fs`, `effects/workspace`, `effects/package-manager`      |
+| `child_process`, `node:child_process`                                                     | `effects/package-manager`; in `packages/action`, `effects/cli`    |
+| the `fetch` global                                                                        | `effects/package-manager`; in `packages/action`, `effects/github` |
+| `simple-git`                                                                              | `effects/git`                                                     |
+| `@manypkg/get-packages`, `package-manager-detector`                                       | `effects/workspace`, `effects/package-manager`                    |
+| `@inquirer/*`, `inquirer-grouped-checkbox`                                                | `effects/terminal`, `prompts/`, `commands/*/prompts/`             |
+| `chalk`, `chalk/*`                                                                        | `domain/formatting` (one file)                                    |
+| the `process` global, `process`, `node:process`, `module`, `node:module`, `os`, `node:os` | `effects/process`                                                 |
+| `console`                                                                                 | nowhere; use the logger in `effects/terminal`                     |
+| `globalThis`, `global`                                                                    | nowhere; import the API from the module that owns it              |
+| dynamic `import()`                                                                        | nowhere; use a static import                                      |
+| any other Node built-in, with or without `node:`                                          | `effects/*`; elsewhere only `path` and `util` (see below)         |
+| `resolveConfigAndFlowStates` from `@versionflow/config`                                   | `effects/config`                                                  |
 
 Outside `effects/`, the only Node built-ins are `path` and `util`, and domain code may not use `util`. Domain code also may not read the clock or randomness, start timers, or import packages that do I/O or read process state. The lint message names the API and where it belongs; the full lists are in [`scripts/architecture/README.md`](scripts/architecture/README.md#banned-outside-their-owners).
 

@@ -37,7 +37,7 @@ pnpm playground <preset|--from <repo>>   # throwaway monorepo in .playground/
 
 ## Architecture
 
-Read `ARCHITECTURE.md` before adding or moving code. Code in `packages/cli/src` and `packages/config/src` is one of four kinds:
+Read `ARCHITECTURE.md` before adding or moving code. Code in `packages/cli/src`, `packages/config/src` and `packages/action/src` is one of four kinds:
 
 - **Domain** (`domain/`): pure computation, data in and data out; problems are returned as values.
 - **Effects** (`effects/`): one kind of outside-world access each (fs, git, package manager, process, terminal).

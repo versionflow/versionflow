@@ -55,6 +55,7 @@ Tests in `__tests__/` and shared test helpers in `src/test-support/` may use sid
 The ownership table in [`ARCHITECTURE.md#side-effects`](../../ARCHITECTURE.md#side-effects) is generated into ESLint blocks by `tools/eslint-config/architecture.mjs`. The details that only matter when changing it:
 
 - Outside `effects/`, every Node built-in import is forbidden, with or without the `node:` prefix (`http` as much as `node:http`), except `path` (including `path/posix`, `path/win32`) and `util` (`commands/validate` strips colour codes with it). In `domain/`, `util` is forbidden too.
+- An owner can be granted to one package only, through a group's `packageOwners` in `tools/eslint-config/architecture.mjs`; that package's `eslint.config.mjs` passes its directory name as `packageName`. `requiredBans` names such an owner with its `packages/<name>/` prefix, so the ban still holds in the other packages.
 - `console`, `globalThis` and `global` are banned everywhere, and so is dynamic `import()`.
 - Workflows may import `effects/terminal` and `effects/process` for everything but the names listed in the table above. The ban matches the module entry by regex (`(^|/)effects/terminal/index\.js$`), so the relative specifiers workflows use are caught; a module's inner files are already unreachable through `module-entry-only`.
 
@@ -69,7 +70,8 @@ The self-check does not trust the configs it checks. It pins what they must cont
 - `pinnedRules` and `pinnedOptions` hold every dependency-cruiser rule's name, `from` and `to`, and the `exclude` and `doNotFollow` options, exactly. Adding, removing or reshaping a rule without changing the pin fails.
 - Every dependency-cruiser rule has a fixture under `fixtures/` with a `// expect: <rule>` comment, and must fire on it; the files in `allowedFiles` must raise nothing.
 - `requiredBans` holds every ESLint ban the guide requires, by path, and the check resolves the ESLint config of every real source file and compares. Removing a ban from `tools/eslint-config/architecture.mjs` fails at every file it should cover.
-- `packageLayouts` lists the allowed top-level entries of each package's `src/`; the guide's Modules tables must list exactly those, plus every module folder.
+- `SRC`, in `.dependency-cruiser.cjs` and mirrored in the pins, names the packages the module rules apply to: `packages/cli`, `packages/config` and `packages/action`. The `lint:deps` script lists the same `src/` folders.
+- `packageLayouts` names the same packages for the self-check and lists the allowed top-level entries of each package's `src/`; the guide's Modules tables must list exactly those, plus every module folder.
 
 ## Changing a rule
 

@@ -20,6 +20,7 @@ const TESTS = ['**/__tests__/**', 'src/test-support/**'];
  * @property {string[]} [globals] Global variables restricted together with the imports.
  * @property {string[]} [selectors] AST selectors restricted with no-restricted-syntax.
  * @property {string[]} allowedIn Globs (relative to the package root) where the group is allowed; a glob ending in `/**` also allows every glob below it.
+ * @property {Record<string, { owner: string, allowedIn: string[] }>} [packageOwners] By package directory name (`action` for packages/action): more globs where the group is allowed in that package only, and the owner its messages name there.
  * @property {string} [scope] Glob prefix (ending in `/**`) the group applies to; every file under src/ when omitted.
  * @property {boolean} [bareBuiltins] Also bans every bare Node built-in name (no `node:` prefix) that is not allowed or owned by another group.
  * @property {string} [hint] Message used instead of the generated one.
@@ -58,6 +59,9 @@ const apiGroups = [
     paths: ['child_process', 'node:child_process'],
     patterns: [],
     allowedIn: ['src/effects/package-manager/**'],
+    packageOwners: {
+      action: { owner: 'effects/cli', allowedIn: ['src/effects/cli/**'] },
+    },
   },
   {
     label: 'fetch',
@@ -66,6 +70,9 @@ const apiGroups = [
     patterns: [],
     globals: ['fetch'],
     allowedIn: ['src/effects/package-manager/**'],
+    packageOwners: {
+      action: { owner: 'effects/github', allowedIn: ['src/effects/github/**'] },
+    },
   },
   {
     label: 'simple-git',
@@ -353,13 +360,31 @@ function appliesAt(group, glob) {
   );
 }
 
-/** @returns {import('eslint').Linter.Config[]} */
-export function architectureEslintConfig() {
+/**
+ * @param {{ packageName?: string }} [options] `packageName` is the directory name of the package
+ * under packages/; it adds the owners `packageOwners` grants that package.
+ * @returns {import('eslint').Linter.Config[]}
+ */
+export function architectureEslintConfig({ packageName } = {}) {
+  /** @type {ApiGroup[]} */
+  const groups = apiGroups.map((group) => {
+    const extra =
+      packageName === undefined
+        ? undefined
+        : group.packageOwners?.[packageName];
+    return extra
+      ? {
+          ...group,
+          owner: extra.owner,
+          allowedIn: [...group.allowedIn, ...extra.allowedIn],
+        }
+      : group;
+  });
   // Flat config replaces a rule's options wholesale, so every block re-declares the
   // full list of groups that apply at its glob minus the ones it allows. An allowed glob inside
   // a scope still gets that scope's groups.
-  const scopeGlobs = apiGroups.flatMap((g) => (g.scope ? [g.scope] : []));
-  const allowedGlobs = apiGroups.flatMap((g) => g.allowedIn);
+  const scopeGlobs = groups.flatMap((g) => (g.scope ? [g.scope] : []));
+  const allowedGlobs = groups.flatMap((g) => g.allowedIn);
   // Later blocks win, so a glob comes after every glob that covers it (fewer segments first).
   const globs = [
     SRC,
@@ -377,7 +402,7 @@ export function architectureEslintConfig() {
   return [
     { linterOptions: { noInlineConfig: true } },
     ...globs.map((glob) => {
-      const restricted = apiGroups.filter(
+      const restricted = groups.filter(
         (g) => appliesAt(g, glob) && !allowedAt(g, glob),
       );
       return {
