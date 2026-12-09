@@ -49,7 +49,7 @@ A pull request does one thing. Its description follows the template in `.github/
 - **Numbers** is required when performance or another quantity is the point of the change or moves noticeably: the metric, the command, and the result before and after on the same machine.
 - **Checked** lists what was run and what was not.
 
-Delete the sections that do not apply.
+Every section stays except Numbers, which is deleted when it does not apply.
 
 ## Before you open a pull request
 
