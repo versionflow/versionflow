@@ -1,6 +1,6 @@
 {
   "name": "@versionflow/config",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Config and flow-state parsing and validation for VersionFlow",
   "keywords": [
     "versionflow",
