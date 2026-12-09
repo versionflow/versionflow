@@ -1,9 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { parseReleasePrInputs } from '../parse-release-pr-inputs.js';
 
+const ON_MAIN = { refName: 'main', refType: 'branch' };
+const SHA = '0123456789abcdef0123456789abcdef01234567';
+
 describe('parseReleasePrInputs', () => {
-  it('fills every default from the branch the run is on', () => {
-    expect(parseReleasePrInputs({ token: 't' }, { refName: 'main' })).toEqual({
+  it('fills every default for inputs that are empty', () => {
+    expect(
+      parseReleasePrInputs(
+        {
+          token: 't',
+          'base-branch': '',
+          branch: '',
+          flows: '',
+          freeze: '',
+          draft: '',
+          cut: '',
+          cli: '',
+          title: '',
+          'commit-message': '',
+          'body-header': '',
+          'body-footer': '',
+          labels: '',
+        },
+        ON_MAIN,
+      ),
+    ).toEqual({
       ok: true,
       value: {
         token: 't',
@@ -33,15 +55,15 @@ describe('parseReleasePrInputs', () => {
           flows: 'a',
           freeze: 'true',
           draft: 'true',
-          cut: '0123456789abcdef0123456789abcdef01234567',
+          cut: SHA,
           cli: 'pnpm versionflow',
           title: 'Ship it',
           'commit-message': 'chore: ship',
           'body-header': 'Top',
           'body-footer': 'Bottom',
-          labels: 'release',
+          labels: 'release, bot',
         },
-        { refName: 'main' },
+        ON_MAIN,
       ),
     ).toEqual({
       ok: true,
@@ -52,83 +74,107 @@ describe('parseReleasePrInputs', () => {
         flows: ['a'],
         freeze: true,
         draft: true,
-        cut: '0123456789abcdef0123456789abcdef01234567',
+        cut: SHA,
         cli: 'pnpm versionflow',
         title: 'Ship it',
         commitMessage: 'chore: ship',
         bodyHeader: 'Top',
         bodyFooter: 'Bottom',
-        labels: ['release'],
+        labels: ['release', 'bot'],
       },
+    });
+  });
+
+  it('names the title after a given base branch', () => {
+    expect(
+      parseReleasePrInputs({ token: 't', 'base-branch': 'next' }, ON_MAIN),
+    ).toMatchObject({
+      value: { title: 'Release next', commitMessage: 'Release next' },
+    });
+  });
+
+  it('defaults the commit message to a custom title', () => {
+    expect(
+      parseReleasePrInputs({ token: 't', title: 'Ship it' }, ON_MAIN),
+    ).toMatchObject({ value: { commitMessage: 'Ship it' } });
+  });
+
+  it('reads an upper-case cut as lower case', () => {
+    expect(
+      parseReleasePrInputs(
+        { token: 't', freeze: 'true', cut: SHA.toUpperCase() },
+        ON_MAIN,
+      ),
+    ).toMatchObject({ ok: true, value: { cut: SHA } });
+  });
+
+  it.each([{ freeze: '' }, { freeze: 'false' }])(
+    'requires freeze for a cut (%j)',
+    (freeze) => {
+      expect(
+        parseReleasePrInputs({ token: 't', cut: SHA, ...freeze }, ON_MAIN),
+      ).toEqual({ ok: false, problems: ['`cut` requires `freeze: true`.'] });
+    },
+  );
+
+  it.each(['abc', `${SHA}0`, `x${SHA.slice(1)}`, ` ${SHA}`])(
+    'rejects the cut %j',
+    (cut) => {
+      expect(
+        parseReleasePrInputs({ token: 't', freeze: 'true', cut }, ON_MAIN),
+      ).toEqual({
+        ok: false,
+        problems: [
+          `\`cut\` must be a full 40-character commit sha, got ${JSON.stringify(cut)}.`,
+        ],
+      });
+    },
+  );
+
+  it.each(['a\nb', 'a\rb'])('rejects the title %j', (title) => {
+    expect(parseReleasePrInputs({ token: 't', title }, ON_MAIN)).toEqual({
+      ok: false,
+      problems: ['`title` must be a single line.'],
+    });
+  });
+
+  it('rejects an invalid draft', () => {
+    expect(parseReleasePrInputs({ token: 't', draft: 'no' }, ON_MAIN)).toEqual({
+      ok: false,
+      problems: ['`draft` must be `true` or `false`, got "no".'],
+    });
+  });
+
+  it('reports a problem of the shared inputs alone', () => {
+    expect(parseReleasePrInputs({ token: '' }, ON_MAIN)).toEqual({
+      ok: false,
+      problems: ['`token` is empty.'],
     });
   });
 
   it('reports every problem at once', () => {
     expect(
       parseReleasePrInputs(
-        { token: '', freeze: 'maybe', cut: 'abc', title: 'a\nb' },
-        { refName: 'main' },
+        {
+          token: '',
+          freeze: 'maybe',
+          draft: 'nope',
+          cut: 'abc\n::notice::x',
+          title: 'a\nb',
+        },
+        { refName: 'v1.0.0', refType: 'tag' },
       ),
     ).toEqual({
       ok: false,
       problems: [
         '`token` is empty.',
+        '`base-branch` must be set when the run is not on a branch.',
         '`freeze` must be `true` or `false`, got "maybe".',
-        '`cut` must be a full 40-character commit sha, got "abc".',
+        '`draft` must be `true` or `false`, got "nope".',
+        '`cut` must be a full 40-character commit sha, got "abc\\n::notice::x".',
         '`cut` requires `freeze: true`.',
         '`title` must be a single line.',
       ],
     });
-  });
-
-  it('defaults the commit message to a custom title', () => {
-    expect(
-      parseReleasePrInputs(
-        { token: 't', title: 'Ship it' },
-        { refName: 'main' },
-      ),
-    ).toMatchObject({ value: { commitMessage: 'Ship it' } });
-  });
-
-  it('splits flows on commas and trims them', () => {
-    expect(
-      parseReleasePrInputs(
-        { token: 't', flows: ' a , b ' },
-        { refName: 'main' },
-      ),
-    ).toMatchObject({ value: { flows: ['a', 'b'] } });
-  });
-
-  it('treats a flows list without names as unset', () => {
-    expect(
-      parseReleasePrInputs({ token: 't', flows: ' , ' }, { refName: 'main' }),
-    ).toMatchObject({ value: { flows: undefined } });
-  });
-
-  it('splits labels on commas', () => {
-    expect(
-      parseReleasePrInputs(
-        { token: 't', labels: 'release, bot' },
-        { refName: 'main' },
-      ),
-    ).toMatchObject({ value: { labels: ['release', 'bot'] } });
-  });
-
-  it('rejects a branch equal to the base branch', () => {
-    expect(
-      parseReleasePrInputs({ token: 't', branch: 'main' }, { refName: 'main' }),
-    ).toEqual({
-      ok: false,
-      problems: ['`branch` must differ from `base-branch`.'],
-    });
-  });
-
-  it('accepts booleans in any letter case', () => {
-    expect(
-      parseReleasePrInputs(
-        { token: 't', freeze: 'TRUE', draft: 'False' },
-        { refName: 'main' },
-      ),
-    ).toMatchObject({ value: { freeze: true, draft: false } });
   });
 });

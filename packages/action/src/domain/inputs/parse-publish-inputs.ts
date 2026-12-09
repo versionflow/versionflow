@@ -1,8 +1,7 @@
-import { DEFAULT_CLI_COMMAND } from './default-cli-command.js';
 import type { ParseResult } from './parse-result.js';
 import type { PublishInputs } from './publish-inputs.js';
 import { parseBooleanInput } from './parse-boolean-input.js';
-import { parseListInput } from './parse-list-input.js';
+import { parseReleaseTarget } from './parse-release-target.js';
 
 /**
  * Turns the raw `publish` inputs into their values, with defaults for the unset
@@ -10,43 +9,31 @@ import { parseListInput } from './parse-list-input.js';
  */
 export function parsePublishInputs(
   raw: Record<string, string>,
-  context: { refName: string; pullRequestBase: string | undefined },
+  context: {
+    refName: string;
+    refType: string;
+    pullRequestBase: string | undefined;
+  },
 ): ParseResult<PublishInputs> {
-  const token = raw['token'] ?? '';
-  const baseBranch =
-    raw['base-branch'] || context.pullRequestBase || context.refName;
-  const branch = raw['branch'] || `versionflow-release/${baseBranch}`;
-  const flows = parseListInput(raw['flows']);
+  const target = parseReleaseTarget(raw, context);
   const publishFrom = raw['publish-from'] || 'merge-commit';
   const pushTags = parseBooleanInput('push-tags', raw['push-tags'], true);
   const isKnownPublishFrom =
     publishFrom === 'merge-commit' || publishFrom === 'release-commit';
 
-  const problems: string[] = [];
-  if (token === '') problems.push('`token` is empty.');
-  if (branch === baseBranch) {
-    problems.push('`branch` must differ from `base-branch`.');
-  }
+  const problems = target.ok ? [] : [...target.problems];
   if (!isKnownPublishFrom) {
     problems.push(
-      `\`publish-from\` must be \`merge-commit\` or \`release-commit\`, got "${publishFrom}".`,
+      `\`publish-from\` must be \`merge-commit\` or \`release-commit\`, got ${JSON.stringify(publishFrom)}.`,
     );
   }
   if (!pushTags.ok) problems.push(...pushTags.problems);
 
-  if (!isKnownPublishFrom || !pushTags.ok || problems.length > 0) {
+  if (!target.ok || !isKnownPublishFrom || !pushTags.ok) {
     return { ok: false, problems };
   }
   return {
     ok: true,
-    value: {
-      token,
-      baseBranch,
-      branch,
-      flows: flows.length > 0 ? flows : undefined,
-      cli: raw['cli'] || DEFAULT_CLI_COMMAND,
-      publishFrom,
-      pushTags: pushTags.value,
-    },
+    value: { ...target.value, publishFrom, pushTags: pushTags.value },
   };
 }

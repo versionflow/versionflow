@@ -15,6 +15,8 @@ export function parseBooleanInput(
   if (lowered === 'false') return { ok: true, value: false };
   return {
     ok: false,
-    problems: [`\`${name}\` must be \`true\` or \`false\`, got "${raw}".`],
+    problems: [
+      `\`${name}\` must be \`true\` or \`false\`, got ${JSON.stringify(raw)}.`,
+    ],
   };
 }
