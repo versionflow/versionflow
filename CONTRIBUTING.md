@@ -39,6 +39,18 @@ The commands for building, linting, testing, running one test or one end-to-end 
 - Update the page in `website/` that documents what you changed. Each command has a page in `website/commands/`.
 - A change to the behaviour of `@versionflow/cli` or `@versionflow/config` comes with a changeset in the same pull request. After `pnpm build`, run `pnpm cli changeset` from the repo root, then `pnpm cli validate`. A change that users of the packages do not see, such as a test, a refactor or a docs page, needs none.
 
+## Pull requests
+
+A pull request does one thing. Its description follows the template in `.github/pull_request_template.md`, which GitHub fills in when the pull request is opened:
+
+- **Problem** and **Why this change** come first: what is wrong, for whom, and why this change addresses the cause rather than a symptom.
+- **Approach** explains how the change works. A diagram or an image goes in when it helps; `gh pr create --attach <file>` uploads an image.
+- **Behaviour** states what users see before and after, every changed snapshot, and the changeset. "No runtime change" is a valid answer.
+- **Numbers** is required when performance or another quantity is the point of the change or moves noticeably: the metric, the command, and the result before and after on the same machine.
+- **Checked** lists what was run and what was not.
+
+Delete the sections that do not apply.
+
 ## Before you open a pull request
 
 Run what CI runs, in the order given in [AGENTS.md](AGENTS.md#before-you-finish).
