@@ -616,7 +616,8 @@ const outsideDomain = [/^src\/(?!domain\/)/];
  * What ARCHITECTURE.md requires (the Side effects table, workflows that never log or exit, no
  * module-level let or var), pinned here rather than read from
  * tools/eslint-config so that a change to that config cannot also change what is expected.
- * `owners` are path prefixes (or patterns) relative to the package root where the API is allowed;
+ * `owners` are path prefixes (or patterns) relative to the package root where the API is allowed,
+ * or prefixes starting with `packages/<name>/` that allow it in that package only;
  * everywhere else under src/ (outside tests and test-support/) the names, patterns, globals or
  * syntax selectors must be banned.
  */
@@ -631,11 +632,17 @@ const requiredBans = [
   },
   {
     names: ['child_process', 'node:child_process'],
-    owners: ['src/effects/package-manager/', 'src/effects/cli/'],
+    owners: [
+      'src/effects/package-manager/',
+      'packages/action/src/effects/cli/',
+    ],
   },
   {
     globals: ['fetch'],
-    owners: ['src/effects/package-manager/', 'src/effects/github/'],
+    owners: [
+      'src/effects/package-manager/',
+      'packages/action/src/effects/github/',
+    ],
   },
   { names: ['simple-git'], owners: ['src/effects/git/'] },
   {
@@ -858,7 +865,7 @@ async function checkEslintConfig() {
       }
       const found = restrictionsOf(config);
       const missing = requiredBans
-        .filter((ban) => !under(file, ban.owners))
+        .filter((ban) => !under(file, ban.owners) && !under(where, ban.owners))
         .flatMap((ban) => missingBans(ban, found));
       if (missing.length > 0) {
         failures.push(

@@ -55,6 +55,7 @@ Tests in `__tests__/` and shared test helpers in `src/test-support/` may use sid
 The ownership table in [`ARCHITECTURE.md#side-effects`](../../ARCHITECTURE.md#side-effects) is generated into ESLint blocks by `tools/eslint-config/architecture.mjs`. The details that only matter when changing it:
 
 - Outside `effects/`, every Node built-in import is forbidden, with or without the `node:` prefix (`http` as much as `node:http`), except `path` (including `path/posix`, `path/win32`) and `util` (`commands/validate` strips colour codes with it). In `domain/`, `util` is forbidden too.
+- An owner can be granted to one package only, through a group's `packageOwners` in `tools/eslint-config/architecture.mjs`; that package's `eslint.config.mjs` passes its directory name as `packageName`. `requiredBans` names such an owner with its `packages/<name>/` prefix, so the ban still holds in the other packages.
 - `console`, `globalThis` and `global` are banned everywhere, and so is dynamic `import()`.
 - Workflows may import `effects/terminal` and `effects/process` for everything but the names listed in the table above. The ban matches the module entry by regex (`(^|/)effects/terminal/index\.js$`), so the relative specifiers workflows use are caught; a module's inner files are already unreachable through `module-entry-only`.
 

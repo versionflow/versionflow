@@ -157,21 +157,21 @@ A message with a styled value is built where the formatters can be called: in `d
 
 Each side-effect API may be imported only by the modules that own it.
 
-| API                                                                                       | Owned by                                                     |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `fs`, `node:fs`, `fs/promises`, `node:fs/promises`                                        | `effects/fs`, `effects/workspace`, `effects/package-manager` |
-| `child_process`, `node:child_process`                                                     | `effects/package-manager`, `effects/cli`                     |
-| the `fetch` global                                                                        | `effects/package-manager`, `effects/github`                  |
-| `simple-git`                                                                              | `effects/git`                                                |
-| `@manypkg/get-packages`, `package-manager-detector`                                       | `effects/workspace`, `effects/package-manager`               |
-| `@inquirer/*`, `inquirer-grouped-checkbox`                                                | `effects/terminal`, `prompts/`, `commands/*/prompts/`        |
-| `chalk`, `chalk/*`                                                                        | `domain/formatting` (one file)                               |
-| the `process` global, `process`, `node:process`, `module`, `node:module`, `os`, `node:os` | `effects/process`                                            |
-| `console`                                                                                 | nowhere; use the logger in `effects/terminal`                |
-| `globalThis`, `global`                                                                    | nowhere; import the API from the module that owns it         |
-| dynamic `import()`                                                                        | nowhere; use a static import                                 |
-| any other Node built-in, with or without `node:`                                          | `effects/*`; elsewhere only `path` and `util` (see below)    |
-| `resolveConfigAndFlowStates` from `@versionflow/config`                                   | `effects/config`                                             |
+| API                                                                                       | Owned by                                                          |
+| ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `fs`, `node:fs`, `fs/promises`, `node:fs/promises`                                        | `effects/fs`, `effects/workspace`, `effects/package-manager`      |
+| `child_process`, `node:child_process`                                                     | `effects/package-manager`; in `packages/action`, `effects/cli`    |
+| the `fetch` global                                                                        | `effects/package-manager`; in `packages/action`, `effects/github` |
+| `simple-git`                                                                              | `effects/git`                                                     |
+| `@manypkg/get-packages`, `package-manager-detector`                                       | `effects/workspace`, `effects/package-manager`                    |
+| `@inquirer/*`, `inquirer-grouped-checkbox`                                                | `effects/terminal`, `prompts/`, `commands/*/prompts/`             |
+| `chalk`, `chalk/*`                                                                        | `domain/formatting` (one file)                                    |
+| the `process` global, `process`, `node:process`, `module`, `node:module`, `os`, `node:os` | `effects/process`                                                 |
+| `console`                                                                                 | nowhere; use the logger in `effects/terminal`                     |
+| `globalThis`, `global`                                                                    | nowhere; import the API from the module that owns it              |
+| dynamic `import()`                                                                        | nowhere; use a static import                                      |
+| any other Node built-in, with or without `node:`                                          | `effects/*`; elsewhere only `path` and `util` (see below)         |
+| `resolveConfigAndFlowStates` from `@versionflow/config`                                   | `effects/config`                                                  |
 
 Outside `effects/`, the only Node built-ins are `path` and `util`, and domain code may not use `util`. Domain code also may not read the clock or randomness, start timers, or import packages that do I/O or read process state. The lint message names the API and where it belongs; the full lists are in [`scripts/architecture/README.md`](scripts/architecture/README.md#banned-outside-their-owners).
 
