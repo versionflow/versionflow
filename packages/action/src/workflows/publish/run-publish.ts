@@ -100,8 +100,8 @@ export async function runPublish(input: {
   return {
     ...comparison,
     failed: cliFailed || tags.failed.length > 0,
+    cliOutput: cliFailed && output !== '' ? output : undefined,
     messages: [
-      ...(cliFailed && output !== '' ? [output] : []),
       ...(report ? [] : ['The CLI wrote no publish report that can be read.']),
       ...publishedPackages.map(
         ({ name, version }) => `Published ${name}@${version}.`,
@@ -126,6 +126,7 @@ function refuse(messages: string[]): PublishResult {
   return {
     failed: true,
     messages,
+    cliOutput: undefined,
     published: false,
     publishedPackages: [],
     pushedTags: [],

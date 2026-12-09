@@ -1,6 +1,8 @@
 export type PublishResult = {
   failed: boolean;
   messages: string[];
+  /** What a CLI run that failed printed, for the job summary. */
+  cliOutput: string | undefined;
   /** Whether this run published a package, also when it failed later. */
   published: boolean;
   publishedPackages: {

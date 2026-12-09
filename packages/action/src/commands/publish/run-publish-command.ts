@@ -10,6 +10,7 @@ import {
   readInputs,
   setExitCode,
   writeLine,
+  writeStdout,
 } from '../../effects/process/index.js';
 import { runPublish } from '../../workflows/publish/index.js';
 import type { PublishResult } from '../../workflows/publish/index.js';
@@ -83,7 +84,11 @@ export async function runPublishCommand(): Promise<void> {
         graphqlUrl,
         repository: context.repository,
       }),
-      cli: createCliRunner({ command: cli, cwd: workspace }),
+      cli: createCliRunner({
+        command: cli,
+        cwd: workspace,
+        write: writeStdout,
+      }),
     });
     result.messages.forEach(writeLine);
     appendOutputs(context.outputPath, toOutputs(result));
@@ -115,5 +120,9 @@ function renderSummary(result: PublishResult): string {
     : result.published
       ? 'published'
       : 'nothing to publish';
-  return [`### Publish: ${state}`, ...result.messages].join('\n\n');
+  return [
+    `### Publish: ${state}`,
+    ...(result.cliOutput === undefined ? [] : [result.cliOutput]),
+    ...result.messages,
+  ].join('\n\n');
 }

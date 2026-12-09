@@ -54,6 +54,11 @@ describe('the built publish action', () => {
       'published-commit': head,
     });
     const name = repo.packageName('app');
+    const framed =
+      /::group::versionflow publish\n::stop-commands::([0-9a-f-]{36})\n([\s\S]*?)::\1::\n::endgroup::\n/.exec(
+        result.stdout,
+      );
+    expect(framed?.[2]).toContain(`${name}@1.1.0`);
     expect(await publishedVersions(name)).toEqual(['1.1.0']);
     expect(await runGit(origin, ['rev-parse', `refs/tags/${name}@1.1.0`])).toBe(
       head,

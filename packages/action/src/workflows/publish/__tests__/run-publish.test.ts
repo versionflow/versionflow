@@ -400,7 +400,8 @@ describe('runPublish', { timeout: 30_000 }, () => {
       pushedTags: [TAG],
       reportFile: REPORT_FILE,
     });
-    expect(result.messages).toContain('The fake CLI failed.');
+    expect(result.messages).not.toContain('The fake CLI failed.');
+    expect(result.cliOutput).toBe('The fake CLI failed.');
     expect(await readRemoteTags(repo)).toBe(`${squash} ${TAG}`);
   });
 
@@ -417,7 +418,8 @@ describe('runPublish', { timeout: 30_000 }, () => {
 
     expect(result).toMatchObject({
       failed: true,
-      messages: ['Hello.', 'The CLI wrote no publish report that can be read.'],
+      messages: ['The CLI wrote no publish report that can be read.'],
+      cliOutput: 'Hello.',
       published: false,
       pushedTags: [],
       publishedCommit: squash,

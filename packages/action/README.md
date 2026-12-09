@@ -113,6 +113,8 @@ It publishes the checked-out commit, after it has verified that the event and th
 - `merge-commit` (default): a commit of the base branch, normally the squash commit of the release pull request. Commits that landed after the cut are part of the release.
 - `release-commit`: the head of the merged release pull request, which is the base branch at the cut plus the version changes. npm provenance then names the merge commit, not the commit the packages were built from.
 
+The job log shows the CLI's output as it runs, in a collapsed group. The runner does not treat lines in it as workflow commands.
+
 The action pushes only the tags the CLI created in the same run. After a failed tag push, a re-run of the job needs a fresh checkout, which GitHub-hosted runners provide. On a runner that keeps its workspace, push the missing tag by hand.
 
 ### Inputs

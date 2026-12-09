@@ -692,7 +692,8 @@ _1 commit on \`main\` is not in this release._
     expect(result).toMatchObject({
       state: undefined,
       failed: true,
-      messages: ['No config'],
+      messages: [],
+      cliOutput: 'No config',
     });
     expect(await readRemote(repo, BRANCH)).toBe('');
   });
