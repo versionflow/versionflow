@@ -41,9 +41,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # pnpm links the `versionflow` bin only once its built file exists.
-      - run: pnpm install --frozen-lockfile
-      - uses: ./packages/action/release-pr
+      - uses: $/packages/action/release-pr
         with:
           token: ${{ steps.app-token.outputs.token }}
-          cli: pnpm exec versionflow
+          cli: node packages/cli/dist/index.js

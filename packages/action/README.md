@@ -11,7 +11,8 @@ The commit the release is built from is the **cut**. The single commit on the re
 
 - git 2.31 or newer on the runner.
 - A checkout with full history (`fetch-depth: 0`). `persist-credentials: false` works: the actions authenticate with their `token` input.
-- The actions run from this package's build. Install dependencies and build before the step that uses them, and make the VersionFlow CLI runnable.
+- The actions run the built files in `packages/action/dist` of the workspace, so check out the repository, then install dependencies and build before the step that uses them. Reference them as `$/packages/action/release-pr` and `$/packages/action/publish`; the files of `action.yml` come from the repository at the running commit.
+- A VersionFlow CLI that the `cli` input can run.
 
 The `cli` input is split on whitespace and run without a shell, so it can't contain quoted arguments or paths with spaces.
 
@@ -51,7 +52,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       # Install dependencies and build here.
-      - uses: ./packages/action/release-pr
+      - uses: $/packages/action/release-pr
 ```
 
 ### Inputs
@@ -168,7 +169,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
       # Install dependencies and build here.
-      - uses: ./packages/action/publish
+      - uses: $/packages/action/publish
 ```
 
 The job condition recognizes a release by the message of the pushed commit. Both `title` and `commit-message` of `release-pr` must start with the text in the condition, because the squash commit takes its subject from one of them. The check has limits:
@@ -219,7 +220,7 @@ jobs:
           fetch-tags: true
           persist-credentials: false
       # Install dependencies and build here.
-      - uses: ./packages/action/publish
+      - uses: $/packages/action/publish
         with:
           publish-from: release-commit
 ```

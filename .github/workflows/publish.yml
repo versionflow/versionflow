@@ -21,6 +21,7 @@ jobs:
     environment: npm-publish
     permissions:
       contents: write # pushes the release tags
+      pull-requests: read # finds the merged release pull request
       id-token: write # npm trusted publishing
     steps:
       - uses: actions/checkout@v7.0.1
@@ -35,8 +36,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      # pnpm links the `versionflow` bin only once its built file exists.
-      - run: pnpm install --frozen-lockfile
-      - uses: ./packages/action/publish
+      - uses: $/packages/action/publish
         with:
-          cli: pnpm exec versionflow
+          cli: node packages/cli/dist/index.js
