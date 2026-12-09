@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCliRunner } from '../create-cli-runner.js';
 
 // Stands in for the CLI. Its first argument picks the behaviour; it records its
@@ -24,6 +24,10 @@ if (mode === 'not-a-report') {
   console.log('hello');
   console.error('Something odd.');
 }
+if (mode === 'print-variables') {
+  console.log('token: ' + ('INPUT_TOKEN' in process.env));
+  console.log('other: ' + process.env.OTHER_VARIABLE);
+}
 if (mode === 'publish-fails') {
   writeFileSync(args[args.indexOf('--report-file') + 1],
     JSON.stringify({ success: false, packages: [], gitTags: [] }));
@@ -42,6 +46,7 @@ describe('createCliRunner', () => {
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await rm(dir, { recursive: true, force: true });
   });
 
@@ -135,6 +140,25 @@ describe('createCliRunner', () => {
       report: undefined,
       output: 'No config file.\n',
     });
+  });
+
+  it('keeps the token input from the command and passes the other variables', async () => {
+    vi.stubEnv('INPUT_TOKEN', 'SECRET-TOKEN');
+    vi.stubEnv('OTHER_VARIABLE', 'kept');
+    const runner = createCliRunner({
+      command: 'node cli.cjs print-variables',
+      cwd: dir,
+    });
+
+    const version = await runner.version({ flows: undefined });
+    const publish = await runner.publish({
+      flows: undefined,
+      reportFile: path.join(dir, 'report.json'),
+    });
+
+    const output = 'token: false\nother: kept\n';
+    expect(version).toStrictEqual({ ok: false, output });
+    expect(publish).toStrictEqual({ exitCode: 0, report: undefined, output });
   });
 
   it('reports a command that cannot be started', async () => {

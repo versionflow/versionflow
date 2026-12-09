@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { ParseResult } from '../../shared/types/parse-result.js';
-import type { VersionReport } from './version-report.js';
+import type { VersionReport } from '../../shared/types/version-report.js';
 
 const versionReportSchema = z.object({
   hasReleases: z.boolean(),

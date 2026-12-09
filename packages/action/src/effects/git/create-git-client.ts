@@ -1,6 +1,6 @@
 import { simpleGit } from 'simple-git';
 import { readEnvironment } from '../process/index.js';
-import type { GitClient } from './git-client.js';
+import type { GitClient } from '../../shared/types/git-client.js';
 
 const BOT_NAME = 'github-actions[bot]';
 const BOT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';

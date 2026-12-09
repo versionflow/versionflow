@@ -1,0 +1,87 @@
+name: VersionFlow release pull request
+description: Keeps a pull request that holds the next release of a branch.
+
+inputs:
+  token:
+    description: 'Token that pushes the release branch, writes the pull request and sets its commit status.'
+    default: '${{ github.token }}'
+  base-branch:
+    description: 'Branch the release pull request targets. Defaults to the current branch.'
+    default: ''
+  branch:
+    description: 'Head branch of the release pull request. Defaults to `versionflow-release/<base-branch>`.'
+    default: ''
+  flows:
+    description: 'Comma-separated release flows to version. Defaults to all flows.'
+    default: ''
+  freeze:
+    description: '`true` rebuilds the pull request only while it is a draft, and opens new ones as drafts.'
+    default: 'false'
+  draft:
+    description: '`true` opens a new release pull request as a draft.'
+    default: 'false'
+  cut:
+    description: 'Full sha of the commit to release from; it must be checked out. Rebuilds a frozen pull request and leaves it ready for review. Requires `freeze: true`.'
+    default: ''
+  cli:
+    description: 'Command that runs the VersionFlow CLI, split on spaces.'
+    default: 'npx --no-install versionflow'
+  title:
+    description: 'Title of the pull request. Defaults to `Release <base-branch>`.'
+    default: ''
+  commit-message:
+    description: 'Subject of the release commit. Defaults to the title.'
+    default: ''
+  body-header:
+    description: 'Markdown at the top of the description. Defaults to a short introduction.'
+    default: ''
+  body-footer:
+    description: 'Markdown at the bottom of the description.'
+    default: ''
+  labels:
+    description: 'Comma-separated labels to add to the pull request.'
+    default: ''
+
+outputs:
+  state:
+    description: '`created`, `updated`, `unchanged`, `frozen`, `closed`, `none` or `superseded`; empty when the run failed.'
+    value: ${{ steps.release-pr.outputs.state }}
+  pull-request-number:
+    description: 'Number of the release pull request, when one is open.'
+    value: ${{ steps.release-pr.outputs.pull-request-number }}
+  pull-request-url:
+    description: 'URL of the release pull request, when one is open.'
+    value: ${{ steps.release-pr.outputs.pull-request-url }}
+  head-sha:
+    description: 'The release commit.'
+    value: ${{ steps.release-pr.outputs.head-sha }}
+  cut-sha:
+    description: 'The commit the release was built from.'
+    value: ${{ steps.release-pr.outputs.cut-sha }}
+  has-releases:
+    description: '`true` when the CLI produced a release.'
+    value: ${{ steps.release-pr.outputs.has-releases }}
+  packages:
+    description: 'JSON array of `{ name, flow, currentVersion, newVersion }`.'
+    value: ${{ steps.release-pr.outputs.packages }}
+
+runs:
+  using: composite
+  steps:
+    - id: release-pr
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/../dist/release-pr.js"
+      env:
+        INPUT_TOKEN: ${{ inputs.token }}
+        INPUT_BASE_BRANCH: ${{ inputs.base-branch }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_FLOWS: ${{ inputs.flows }}
+        INPUT_FREEZE: ${{ inputs.freeze }}
+        INPUT_DRAFT: ${{ inputs.draft }}
+        INPUT_CUT: ${{ inputs.cut }}
+        INPUT_CLI: ${{ inputs.cli }}
+        INPUT_TITLE: ${{ inputs.title }}
+        INPUT_COMMIT_MESSAGE: ${{ inputs.commit-message }}
+        INPUT_BODY_HEADER: ${{ inputs.body-header }}
+        INPUT_BODY_FOOTER: ${{ inputs.body-footer }}
+        INPUT_LABELS: ${{ inputs.labels }}
