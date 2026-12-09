@@ -11,6 +11,7 @@ export type GitHubClient = {
     head: string;
     base: string;
   }): Promise<PullRequest | undefined>;
+  /** Among the 30 most recently updated closed pull requests, the one merged last. */
   findNewestMergedPullRequest(input: {
     head: string;
     base: string;

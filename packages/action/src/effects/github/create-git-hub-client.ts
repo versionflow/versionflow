@@ -144,11 +144,19 @@ export function createGitHubClient(input: {
         },
         branches,
       );
-      const pull = z
+      const latest = z
         .array(closedPullSchema)
         .parse(data)
-        .find((candidate) => candidate.merged_at !== null);
-      return pull && toMerged(pull);
+        .filter((pull) => toMerged(pull) !== undefined)
+        .reduce<ClosedPull | undefined>(
+          (found, pull) =>
+            found === undefined ||
+            Date.parse(pull.merged_at ?? '') > Date.parse(found.merged_at ?? '')
+              ? pull
+              : found,
+          undefined,
+        );
+      return latest && toMerged(latest);
     },
 
     async findMergedPullRequestForCommit(sha) {
