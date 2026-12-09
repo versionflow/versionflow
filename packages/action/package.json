@@ -15,6 +15,10 @@
     "lint": "eslint .",
     "test": "vitest"
   },
+  "dependencies": {
+    "simple-git": "catalog:",
+    "zod": "catalog:"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "@versionflow/eslint-config": "workspace:*",
