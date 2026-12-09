@@ -67,3 +67,5 @@ pnpm test
 pnpm prettier:check
 pnpm e2e
 ```
+
+A pull request description follows `.github/pull_request_template.md`; see [CONTRIBUTING.md](CONTRIBUTING.md#pull-requests).
