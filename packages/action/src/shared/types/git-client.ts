@@ -17,6 +17,8 @@ export type GitClient = {
     from: string,
     to: string,
   ): Promise<{ path: string; status: 'added' | 'modified' | 'deleted' }[]>;
+  /** The number of commits of `from..to` on the first-parent line. */
+  countFirstParentCommits(from: string, to: string): Promise<number>;
   /** Commits of `from..to` on the first-parent line, oldest first. */
   listFirstParentCommits(
     from: string,

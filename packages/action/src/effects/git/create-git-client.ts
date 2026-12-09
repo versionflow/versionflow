@@ -6,6 +6,10 @@ const BOT_NAME = 'github-actions[bot]';
 const BOT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
 /** Variables simple-git refuses in an environment that is passed to it. */
 const GUARDED_VARIABLE = /^(git_.*|editor|visual|pager|prefix|ssh_askpass)$/i;
+/** The variable that holds the token; no git process receives it. */
+const HIDDEN_VARIABLE = 'INPUT_TOKEN';
+/** A hooks directory that holds no hook, so that no git call runs one. */
+const NO_HOOKS = 'core.hooksPath=/dev/null';
 const HEADER_VARIABLE = 'VERSIONFLOW_GIT_HEADER';
 const EMPTY_VARIABLE = 'VERSIONFLOW_GIT_NO_HEADER';
 const CHANGE_STATUSES = {
@@ -16,7 +20,8 @@ const CHANGE_STATUSES = {
 /**
  * A git client for the repository at `cwd`. With a `token`, the commands that
  * talk to `origin` authenticate to `serverUrl` with it; the token is not put in
- * arguments, URLs or git config files, and is removed from error messages.
+ * arguments, URLs or git config files, and is removed from error messages. No
+ * git call runs a hook, and none receives `INPUT_TOKEN` in its environment.
  */
 export function createGitClient(input: {
   cwd: string;
@@ -29,23 +34,31 @@ export function createGitClient(input: {
       ? undefined
       : Buffer.from(`x-access-token:${token}`).toString('base64');
 
+  const environment = () =>
+    Object.fromEntries(
+      Object.entries(readEnvironment()).filter(
+        ([name]) => name !== HIDDEN_VARIABLE && !GUARDED_VARIABLE.test(name),
+      ),
+    );
   // One simple-git instance per call: an instance queues its tasks.
-  const run = (args: string[]) => simpleGit({ baseDir: cwd }).raw(args);
+  const createGit = () =>
+    simpleGit({
+      baseDir: cwd,
+      config: [NO_HOOKS],
+      allowConfig: ['core.hooksPath'],
+    });
+
+  const run = (args: string[]) => createGit().env(environment()).raw(args);
 
   const runRemote = async (args: string[]): Promise<string> => {
     if (token === undefined || credential === undefined) return run(args);
 
     const key = `http.${input.serverUrl.replace(/\/+$/, '')}/.extraheader`;
-    const environment = Object.fromEntries(
-      Object.entries(readEnvironment()).filter(
-        ([name]) => !GUARDED_VARIABLE.test(name),
-      ),
-    );
 
     try {
-      return await simpleGit({ baseDir: cwd })
+      return await createGit()
         .env({
-          ...environment,
+          ...environment(),
           [EMPTY_VARIABLE]: '',
           [HEADER_VARIABLE]: `AUTHORIZATION: basic ${credential}`,
         })
@@ -195,33 +208,28 @@ export function createGitClient(input: {
         ];
       });
     },
-    async listFirstParentCommits(from, to) {
+    async countFirstParentCommits(from, to) {
       const output = await run([
         'rev-list',
+        '--count',
         '--first-parent',
-        '--reverse',
         `${from}..${to}`,
       ]);
-      return Promise.all(
-        toLines(output).map(async (sha) => ({
-          sha,
-          subject: (await run(['log', '-1', '--format=%s', sha])).trimEnd(),
-          addedFiles: toEntries(
-            await run([
-              'log',
-              // Not `-1`: with a filter it would go on to an older commit.
-              '--no-walk',
-              '--diff-merges=first-parent',
-              '--no-renames',
-              '--diff-filter=A',
-              '--name-only',
-              '--format=',
-              '-z',
-              sha,
-            ]),
-          ),
-        })),
-      );
+      return Number(output.trim());
+    },
+    async listFirstParentCommits(from, to) {
+      const output = await run([
+        'log',
+        '--first-parent',
+        '--reverse',
+        '--diff-merges=first-parent',
+        '--no-renames',
+        '--name-status',
+        '-z',
+        '--format=%H%x00%s',
+        `${from}..${to}`,
+      ]);
+      return toCommits(output);
     },
     async switchToLocalBranch(name) {
       await run(['switch', '--quiet', '-C', name]);
@@ -248,7 +256,6 @@ export function createGitClient(input: {
       const identity = configured
         ? []
         : ['-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`];
-      // A hook could add files to the commit.
       await run([
         ...identity,
         'commit',
@@ -309,6 +316,36 @@ function toMessage(error: unknown): string {
 
 function toLines(output: string): string[] {
   return output.split('\n').filter(Boolean);
+}
+
+/**
+ * The commits of `git log -z --name-status --format=%H%x00%s`: per commit its
+ * sha, its subject and, after a newline, pairs of status and path. A status is
+ * one letter, a sha is longer, which tells where the next commit starts.
+ */
+function toCommits(
+  output: string,
+): { sha: string; subject: string; addedFiles: string[] }[] {
+  const tokens = output.split('\0');
+  const commits: { sha: string; subject: string; addedFiles: string[] }[] = [];
+  let index = 0;
+  while (index < tokens.length) {
+    const sha = (tokens[index] ?? '').replace(/^\n/, '');
+    if (sha === '') break;
+    const commit = {
+      sha,
+      subject: tokens[index + 1] ?? '',
+      addedFiles: [] as string[],
+    };
+    commits.push(commit);
+    index += 2;
+    while ((tokens[index] ?? '').replace(/^\n/, '').length === 1) {
+      const path = tokens[index + 1] ?? '';
+      if (tokens[index]?.endsWith('A') === true) commit.addedFiles.push(path);
+      index += 2;
+    }
+  }
+  return commits;
 }
 
 /** The entries of NUL-separated output. */

@@ -8,6 +8,7 @@ import {
   readInputs,
   setExitCode,
   writeLine,
+  writeStdout,
 } from '../../effects/process/index.js';
 import { runReleasePr } from '../../workflows/release-pr/index.js';
 import type { ReleasePrResult } from '../../workflows/release-pr/index.js';
@@ -49,7 +50,11 @@ export async function runReleasePrCommand(): Promise<void> {
       context: { repository, serverUrl },
       git: createGitClient({ cwd: workspace, token, serverUrl }),
       github: createGitHubClient({ token, apiUrl, graphqlUrl, repository }),
-      cli: createCliRunner({ command: cli, cwd: workspace }),
+      cli: createCliRunner({
+        command: cli,
+        cwd: workspace,
+        write: writeStdout,
+      }),
     });
     result.messages.forEach(writeLine);
     appendOutputs(context.outputPath, toOutputs(result));
@@ -77,6 +82,7 @@ function renderSummary(result: ReleasePrResult): string {
   const { pullRequest, packages } = result;
   return [
     `### Release pull request: ${result.state ?? 'failed'}`,
+    ...(result.cliOutput === undefined ? [] : [result.cliOutput]),
     ...result.messages,
     ...(pullRequest ? [pullRequest.url] : []),
     ...(packages.length > 0

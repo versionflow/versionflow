@@ -1,3 +1,4 @@
+import { chmod, readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -169,6 +170,48 @@ describe('createGitClient', () => {
     ]);
   });
 
+  it('lists a commit without changes and one that adds several files', async () => {
+    const repo = await createTestRepo();
+    const from = await repo.commit('base');
+    const empty = await repo.commit('nothing');
+    await repo.write('b.txt', 'b');
+    await repo.write('.versionflow/changesets/c.md', 'c');
+    const added = await repo.commit('add two');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.listFirstParentCommits(from, added)).toEqual([
+      { sha: empty, subject: 'nothing', addedFiles: [] },
+      {
+        sha: added,
+        subject: 'add two',
+        addedFiles: ['.versionflow/changesets/c.md', 'b.txt'],
+      },
+    ]);
+  });
+
+  it('counts the first-parent commits of a range', async () => {
+    const repo = await createTestRepo();
+    const from = await repo.commit('base');
+    await repo.git('switch', '-q', '-c', 'side');
+    await repo.commit('side one');
+    await repo.commit('side two');
+    await repo.git('switch', '-q', 'main');
+    await repo.git('merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+    const tip = await repo.commit('after');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    expect(await client.countFirstParentCommits(from, tip)).toBe(2);
+    expect(await client.countFirstParentCommits(tip, tip)).toBe(0);
+  });
+
   it('switches to a local branch at HEAD, moving an existing one', async () => {
     const repo = await createTestRepo();
     await repo.commit('base');
@@ -263,6 +306,78 @@ describe('createGitClient', () => {
     expect(await repo.git('log', '-1', '--format=%an <%ae>|%cn <%ce>')).toBe(
       'github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>|github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>',
     );
+  });
+
+  it('runs no hook when it switches branches and commits', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    for (const hook of [
+      'post-checkout',
+      'pre-commit',
+      'prepare-commit-msg',
+      'commit-msg',
+      'post-commit',
+    ]) {
+      await repo.write(
+        `../hooks/${hook}`,
+        `#!/bin/sh\ntouch "${repo.dir}/../${hook}.ran"\necho changed > "$1"\n`,
+      );
+      await chmod(`${repo.dir}/../hooks/${hook}`, 0o755);
+    }
+    await repo.git('config', 'core.hooksPath', `${repo.dir}/../hooks`);
+    await repo.write('a.txt', '1');
+    const client = createGitClient({
+      cwd: repo.dir,
+      token: undefined,
+      serverUrl: SERVER_URL,
+    });
+
+    await client.switchToLocalBranch('r');
+    await client.commitFiles({
+      paths: ['a.txt'],
+      removedPaths: [],
+      message: 'Release main',
+    });
+
+    expect(await readdir(`${repo.dir}/..`)).toEqual(
+      expect.not.arrayContaining([expect.stringMatching(/\.ran$/)]),
+    );
+    expect(await repo.git('log', '-1', '--format=%B')).toBe('Release main');
+  });
+
+  it('keeps INPUT_TOKEN out of the environment of git', async () => {
+    const repo = await createTestRepo();
+    await repo.commit('base');
+    await repo.git('push', '-q', 'origin', 'HEAD:refs/heads/r');
+    await repo.write(
+      '../upload-pack',
+      `#!/bin/sh\nenv >> "${repo.dir}/../environment"\nexec git-upload-pack "$@"\n`,
+    );
+    await chmod(`${repo.dir}/../upload-pack`, 0o755);
+    await repo.git(
+      'config',
+      'remote.origin.uploadpack',
+      `${repo.dir}/../upload-pack`,
+    );
+    vi.stubEnv('INPUT_TOKEN', 'SECRET-TOKEN');
+    vi.stubEnv('VERSIONFLOW_TEST_MARKER', 'present');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+    });
+
+    for (const token of [undefined, 'SECRET-TOKEN']) {
+      await createGitClient({
+        cwd: repo.dir,
+        token,
+        serverUrl: SERVER_URL,
+      }).fetchBranch('r');
+    }
+
+    const environment = await readFile(`${repo.dir}/../environment`, 'utf-8');
+    expect(environment.match(/VERSIONFLOW_TEST_MARKER=present/g)).toHaveLength(
+      4,
+    );
+    expect(environment).not.toContain('INPUT_TOKEN');
   });
 
   it('creates a branch only when it does not exist', async () => {

@@ -138,7 +138,29 @@ describe('createGitHubClient', () => {
     ).resolves.toBeUndefined();
   });
 
-  it('finds the first merged one among the recently updated closed pull requests', async () => {
+  it('finds the latest merged one among the recently updated closed pull requests', async () => {
+    responses.set('GET /repos/o/r/pulls', {
+      body: [
+        API_PULL,
+        { ...API_MERGED, number: 3, merged_at: '2026-01-01T00:00:00Z' },
+        {
+          ...API_MERGED,
+          number: 9,
+          merged_at: '2026-03-01T00:00:00Z',
+          merge_commit_sha: null,
+        },
+        API_MERGED,
+      ],
+    });
+
+    const found = await createGitHubClient(options).findNewestMergedPullRequest(
+      { head: 'versionflow-release/main', base: 'main' },
+    );
+
+    expect(found).toEqual(MERGED);
+  });
+
+  it('asks for the recently updated closed pull requests of the branches', async () => {
     responses.set('GET /repos/o/r/pulls', {
       body: [API_PULL, API_MERGED, { ...API_MERGED, number: 3 }],
     });

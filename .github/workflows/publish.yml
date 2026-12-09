@@ -1,0 +1,41 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: versionflow-publish-main
+  queue: max
+
+jobs:
+  publish:
+    # A push publishes when it is the merge of the release pull request, whose
+    # title is `Release main`.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Release main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: npm-publish
+    permissions:
+      contents: write # pushes the release tags
+      pull-requests: read # finds the merged release pull request
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: $/packages/action/publish
+        with:
+          cli: node packages/cli/dist/index.js

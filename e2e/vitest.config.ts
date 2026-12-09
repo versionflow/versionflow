@@ -61,6 +61,15 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'action',
+          include: ['__tests__/action/**/*.test.ts'],
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+          globalSetup: ['./src/registry/global-setup.ts'],
+        },
+      },
+      {
+        test: {
           name: 'publish',
           include: ['__tests__/publish/**/*.test.ts'],
           testTimeout: 60_000,

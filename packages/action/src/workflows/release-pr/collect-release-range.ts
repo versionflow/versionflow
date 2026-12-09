@@ -26,7 +26,7 @@ export async function collectReleaseRange(input: {
   >
 > {
   const { git, context, cut } = input;
-  const behindCount = (await git.listFirstParentCommits(cut, input.tip)).length;
+  const behindCount = await git.countFirstParentCommits(cut, input.tip);
 
   const previous = await findPreviousRelease(input);
   if (previous === undefined || !(await git.fetchCommit(previous.cut))) {

@@ -7,6 +7,7 @@ export type ActionContext = {
   refName: string;
   refType: string;
   workspace: string;
+  temporaryDirectory: string;
   eventPath: string;
   outputPath: string;
   summaryPath: string;

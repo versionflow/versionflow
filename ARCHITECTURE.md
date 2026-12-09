@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — the `release-pr` GitHub Action (`release-pr/action.yml`), which keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. It also has the input parsing, report reading and tag pushes of a publish run. Private, not published to npm.
+- `packages/action` — two GitHub Actions. `release-pr` (`release-pr/action.yml`) keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. `publish` (`publish/action.yml`) publishes the merged release with the same command, pushes the created tags and reports whether the release commit and the merge commit hold the same files. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -110,24 +110,27 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 
 `packages/action/src`:
 
-| Module                     | Role                                                                                                                                           |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                 |
-| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                            |
-| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                       |
-| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                |
-| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                      |
-| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                               |
-| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                  |
-| `domain/reports`           | Summarizes what a publish run released.                                                                                                        |
-| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                          |
-| `effects/cli`              | Runs the `versionflow` command and reads the reports it prints or writes.                                                                      |
-| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files.                                                                        |
-| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`.                                                                  |
-| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                   |
-| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` variables, the environment and the event payload; sets the exit code; writes lines to stdout. |
-| `shared/`                  | Types used by more than one module.                                                                                                            |
-| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                            |
+| Module                     | Role                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                             |
+| `publish.ts`               | Entry file of the `publish` action; only calls its command.                                                                                                |
+| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                        |
+| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                   |
+| `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.          |
+| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                            |
+| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                  |
+| `domain/publish-target`    | Decides from the event whether the checked-out commit is the one to publish.                                                                               |
+| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                                           |
+| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                              |
+| `domain/reports`           | Summarizes what a publish run released.                                                                                                                    |
+| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                                      |
+| `effects/cli`              | Runs the `versionflow` command, writes its output to the job log, and reads the reports it prints or writes.                                               |
+| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files; deletes files.                                                                     |
+| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`.                                                                              |
+| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                               |
+| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` and `RUNNER_TEMP` variables, the environment and the event payload; sets the exit code; writes to stdout. |
+| `shared/`                  | Types used by more than one module.                                                                                                                        |
+| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                                        |
 
 ### Module notes
 
@@ -136,8 +139,8 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 - `domain/formatting` — a message that names a CLI command is built here, not in `@versionflow/config`, which knows no commands. That is why `effects/config` checks that the config file exists before it asks the config package: the missing-config message points at `versionflow init`. Each kind of value has one formatter, listed under [Styled values](#styled-values).
 - `domain/json-schema` (in `packages/config`) — the JSON Schema is generated from the zod schema, so the two cannot drift apart. It serves editor completion and inline errors only; validation runs on the zod schema. `init` writes a `$schema` reference to the schema published with the installed version, so an editor checks against what the CLI validates.
 - `effects/git` — every call makes its own git client: simple-git queues the tasks of one client, so calls that run in parallel need one each. A call that produces no output for five seconds is killed, because a hung command is worse than losing the changed-package suggestions. A call whose failure stops the command anyway turns the timeout off and waits.
-- `effects/cli` (in `packages/action`) — the command runs without the action's token input: a publish runs package lifecycle scripts, which must not receive the token.
-- `effects/git` (in `packages/action`) — the token reaches git as an `http.<server>/.extraheader` value read from an environment variable (`--config-env`), so it is neither in the arguments nor written to a config file that would have to be cleaned up. An empty value goes first, because git sends every header configured for a URL and a server rejects two authorizations, such as one a checkout step stored. Commits and pushes skip hooks, which could change what is released.
+- `effects/cli` (in `packages/action`) — the command runs without the action's token input: a publish runs package lifecycle scripts, which must not receive the token. Those scripts can also print workflow commands such as `::add-mask::` or `::error::`, so the output reaches the log only inside a log group and a `::stop-commands::` block whose token is a fresh random UUID; the closing lines are written whatever the run's outcome. `publish` output is written as it arrives, so a job that is stopped still shows it. `version` output is written only when the run returned no report, because a successful run prints the report the action reads. The workflows return the output of a failed run for the job summary, and the commands do not print it again.
+- `effects/git` (in `packages/action`) — the token reaches git as an `http.<server>/.extraheader` value read from an environment variable (`--config-env`), so it is neither in the arguments nor written to a config file that would have to be cleaned up. An empty value goes first, because git sends every header configured for a URL and a server rejects two authorizations, such as one a checkout step stored. Every git call runs with `core.hooksPath=/dev/null`, so no hook runs (a hook could change what is released), and with an environment that leaves out `INPUT_TOKEN`; simple-git checks the arguments as usual, with `core.hooksPath` the one key allowed through its `allowConfig` option.
 - `effects/package-manager` — each package manager has its own adapter, so their flags, argument order and command structure can differ without branches in shared code. Yarn classic (1.x) uses the npm adapter: it has no `workspace:` protocol to rewrite and reads the same `.npmrc`, so `npm publish` does what `yarn publish` would, without classic's interactive version prompt. pnpm's own git checks are turned off: `publish` checks the branch against the flows itself, and a snapshot may go out from any branch. The configured registry is resolved once per scope: package managers give every package in a scope the same registry, and only `publishConfig.registry` in a package's own `package.json` sets another. A command that is stopped stops the whole process tree below it, because a shim in front of the package manager (Volta-style, or a Windows `.cmd`) does not pass a signal on; the signal is SIGTERM whatever stopped the run, because Yarn ignores SIGINT while a script runs.
 - `effects/process` — `canPrompt` is the one place that decides whether a question can be asked. `CI` rules prompts out even with a terminal, because some runners allocate a pseudo-terminal nobody is watching.
 
@@ -217,6 +220,7 @@ Workflows are the exception to "decide in domain, act in effects". They take the
 - `read-changesets` — the workspace packages are asked for only once a changeset's front matter passes the schema, and a file that fails to read (or whose packages cannot be had) becomes that file's problem while the next file is still read; `validate` and `current-branch-release-plan` share the sequence.
 - `detect-changed-packages` — which refs are diffed depends on earlier git answers (remotes, existing refs, distances), and every failure must end as "no suggestion" rather than stop the command; `changeset` and `publish-snapshot` share the sequence.
 - `release-pr` — in `packages/action`; the base branch and the release branch can move while the CLI builds the release, so both are read again after the build, and whether to push, and then whether to write the pull request, depends on those answers.
+- `publish` — in `packages/action`; whether the CLI runs depends on the pull request and the history read before it, and which tags are pushed depends on its report, also after a failed publish. The comparison comes last and cannot fail the run, because the packages are already published.
 
 ## Tests
 

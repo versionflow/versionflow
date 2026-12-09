@@ -36,7 +36,7 @@ export async function refreshFrozenPullRequest(input: {
     tip,
   });
   if (cut !== undefined) {
-    const behindCount = (await git.listFirstParentCommits(cut, tip)).length;
+    const behindCount = await git.countFirstParentCommits(cut, tip);
     const body = updateBehindCount(open.body, { behindCount, baseBranch });
     if (body !== open.body) {
       await github.updatePullRequest(open.number, { title: open.title, body });

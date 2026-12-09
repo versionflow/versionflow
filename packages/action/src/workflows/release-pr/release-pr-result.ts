@@ -11,6 +11,8 @@ export type ReleasePrResult = {
     | undefined;
   failed: boolean;
   messages: string[];
+  /** What a CLI run that failed printed, for the job summary. */
+  cliOutput: string | undefined;
   /** The release pull request, when one is open after the run. */
   pullRequest: { number: number; url: string } | undefined;
   /** The head of the pull request, when the run wrote or checked it. */

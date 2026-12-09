@@ -79,6 +79,7 @@ const packageLayouts = {
   ],
   'packages/action/src': [
     'release-pr.ts',
+    'publish.ts',
     'commands',
     'workflows',
     'domain',

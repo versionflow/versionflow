@@ -15,6 +15,7 @@
     "vitest": "catalog:"
   },
   "devDependencies": {
+    "@versionflow/action": "workspace:*",
     "@versionflow/config": "workspace:*",
     "@versionflow/eslint-config": "workspace:*",
     "@versionflow/typescript-config": "workspace:*",

@@ -25,6 +25,7 @@ The commands for building, linting, testing, running one test or one end-to-end 
 | ---------------------- | ------------------------------------------------------- | ------------------------------------------------------------------ |
 | `packages/cli`         | The `versionflow` CLI.                                  | [ARCHITECTURE.md](ARCHITECTURE.md)                                 |
 | `packages/config`      | Reading and validating the config and flow-state files. | [`packages/config/README.md`](packages/config/README.md)           |
+| `packages/action`      | The `release-pr` and `publish` GitHub Actions.          | [`packages/action/README.md`](packages/action/README.md)           |
 | `e2e`                  | End-to-end tests that run the built CLI.                | [`e2e/README.md`](e2e/README.md)                                   |
 | `tools/test-fixtures`  | Disposable monorepos and a local registry for tests.    | [`tools/test-fixtures/README.md`](tools/test-fixtures/README.md)   |
 | `playground`           | The scripts behind `pnpm playground`.                   | [`playground/README.md`](playground/README.md)                     |

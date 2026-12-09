@@ -41,6 +41,7 @@ export async function runReleasePr(input: {
     state: undefined,
     failed: false,
     messages: [],
+    cliOutput: undefined,
     pullRequest: open && { number: open.number, url: open.url },
     headSha: undefined,
     cutSha: undefined,
@@ -84,7 +85,7 @@ export async function runReleasePr(input: {
   const remoteHead = await git.fetchBranch(branch);
   await git.switchToLocalBranch(baseBranch);
   const version = await cli.version({ flows: inputs.flows });
-  if (!version.ok) return fail([version.output]);
+  if (!version.ok) return { ...fail([]), cliOutput: version.output };
   const { report } = version;
 
   if (!report.hasReleases) {
