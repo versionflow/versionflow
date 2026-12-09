@@ -41,15 +41,7 @@ The commands for building, linting, testing, running one test or one end-to-end 
 
 ## Pull requests
 
-A pull request does one thing. Its description follows the template in `.github/pull_request_template.md`, which GitHub fills in when the pull request is opened:
-
-- **Problem** and **Why this change** come first: what is wrong, for whom, and why this change addresses the cause rather than a symptom.
-- **Approach** explains how the change works. A diagram or an image goes in when it helps; `gh pr create --attach <file>` uploads an image.
-- **Behaviour** states what users see before and after, every changed snapshot, and the changeset. "No runtime change" is a valid answer.
-- **Numbers** is required when performance or another quantity is the point of the change or moves noticeably: the metric, the command, and the result before and after on the same machine.
-- **Checked** lists what was run and what was not.
-
-Every section stays except Numbers, which is deleted when it does not apply.
+A pull request does one thing. Its description follows the template in [`.github/pull_request_template.md`](.github/pull_request_template.md), which GitHub fills in when the pull request is opened; the comment in each section says what goes there. Every section stays except Visuals and Numbers, which are deleted when they do not apply.
 
 ## Before you open a pull request
 

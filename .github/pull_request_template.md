@@ -2,16 +2,11 @@
 
 <!-- What is wrong or missing, and for whom. Link the issue: "Closes #123". -->
 
-## Why this change
-
-<!-- Why this change fixes the cause and not only where it shows. Name the
-other ways considered and why they lost. -->
-
 ## Approach
 
-<!-- How the change works, in the order a reviewer should read it. Add a
-Mermaid diagram or an image when it explains faster than prose; attach
-images by dragging them in or with `gh pr create --attach <file>`. -->
+<!-- How the change works, in the order a reviewer should read it, and why
+this way: why it fixes the cause and not only where it shows, and which other
+ways were considered and why they lost. -->
 
 ## Behaviour
 
@@ -19,6 +14,13 @@ images by dragging them in or with `gh pr create --attach <file>`. -->
 files. List every characterization snapshot that changed. Name the changeset,
 or say why there is none. When nothing changes at runtime, write
 "No runtime change." and say why. -->
+
+## Visuals
+
+<!-- Diagrams, screenshots or before-and-after terminal output that explain
+the change faster than prose. Write diagrams in Mermaid; attach images by
+dragging them in or with `gh pr create --attach <file>`. Delete this section
+when there is nothing to show. -->
 
 ## Numbers
 
