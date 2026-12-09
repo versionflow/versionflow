@@ -1,5 +1,8 @@
 import { CLI_ENTRY } from '@versionflow/test-fixtures/cli';
 import { runGit } from '@versionflow/test-fixtures/fixture';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { addBareOrigin } from '../../src/action/add-bare-origin.js';
@@ -92,5 +95,28 @@ describe('the built release-pr action', () => {
     expect(second.outputs).toMatchObject({ state: 'unchanged' });
     expect(await runGit(origin, ['rev-parse', BRANCH])).toBe(released);
     expect(github.pullRequests).toHaveLength(1);
+  });
+
+  it('prints every problem of the inputs and writes no outputs', async () => {
+    const workspace = await mkdtemp(path.join(os.tmpdir(), 'vf-e2e-action-'));
+    onTestFinished(() => rm(workspace, { recursive: true, force: true }));
+
+    const result = await runAction('release-pr', {
+      cwd: workspace,
+      inputs: { token: '', freeze: 'maybe', cut: 'abc' },
+      env: { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'main' },
+    });
+
+    expect(result).toEqual({
+      exitCode: 1,
+      outputs: {},
+      stdout: [
+        '`token` is empty.',
+        '`freeze` must be `true` or `false`, got "maybe".',
+        '`cut` must be a full 40-character commit sha, got "abc".',
+        '`cut` requires `freeze: true`.',
+        '',
+      ].join('\n'),
+    });
   });
 });

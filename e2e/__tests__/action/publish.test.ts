@@ -1,5 +1,8 @@
 import { CLI_ENTRY } from '@versionflow/test-fixtures/cli';
 import { runGit } from '@versionflow/test-fixtures/fixture';
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { addBareOrigin } from '../../src/action/add-bare-origin.js';
@@ -55,5 +58,46 @@ describe('the built publish action', () => {
     expect(await runGit(origin, ['rev-parse', `refs/tags/${name}@1.1.0`])).toBe(
       head,
     );
+  });
+
+  it('prints every problem of the inputs and writes no outputs', async () => {
+    const workspace = await mkdtemp(path.join(os.tmpdir(), 'vf-e2e-action-'));
+    onTestFinished(() => rm(workspace, { recursive: true, force: true }));
+
+    const result = await runAction('publish', {
+      cwd: workspace,
+      inputs: { token: '', 'publish-from': 'tag', 'push-tags': 'yes' },
+      env: { GITHUB_EVENT_NAME: 'push', GITHUB_REF_NAME: 'main' },
+    });
+
+    expect(result).toEqual({
+      exitCode: 1,
+      outputs: {},
+      stdout: [
+        '`token` is empty.',
+        '`publish-from` must be `merge-commit` or `release-commit`, got "tag".',
+        '`push-tags` must be `true` or `false`, got "yes".',
+        '',
+      ].join('\n'),
+    });
+  });
+
+  it('refuses an event it does not support', async () => {
+    const workspace = await mkdtemp(path.join(os.tmpdir(), 'vf-e2e-action-'));
+    onTestFinished(() => rm(workspace, { recursive: true, force: true }));
+    await runGit(workspace, ['init', '-q', '-b', 'main']);
+    await runGit(workspace, ['commit', '-q', '--allow-empty', '-m', 'base']);
+
+    const result = await runAction('publish', {
+      cwd: workspace,
+      inputs: { token: 'test-token' },
+      env: { GITHUB_EVENT_NAME: 'schedule', GITHUB_REF_NAME: 'main' },
+    });
+
+    expect(result.exitCode, result.stdout).toBe(1);
+    expect(result.stdout).toBe(
+      'The schedule event is not supported. Use push, pull_request_target or a manual run.\n',
+    );
+    expect(result.outputs).toMatchObject({ published: 'false' });
   });
 });
