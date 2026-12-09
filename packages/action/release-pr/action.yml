@@ -59,7 +59,7 @@ outputs:
     description: 'The commit the release was built from.'
     value: ${{ steps.release-pr.outputs.cut-sha }}
   has-releases:
-    description: '`true` when the CLI produced a release.'
+    description: '`true` when the CLI produced a release; `false` for `state: frozen`, where the CLI did not run.'
     value: ${{ steps.release-pr.outputs.has-releases }}
   packages:
     description: 'JSON array of `{ name, flow, currentVersion, newVersion }`.'

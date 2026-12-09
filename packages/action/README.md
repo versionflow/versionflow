@@ -16,6 +16,8 @@ The commit the release is built from is the **cut**. The single commit on the re
 
 The `cli` input is split on whitespace and run without a shell, so it can't contain quoted arguments or paths with spaces.
 
+The examples rely on the default `cli`, which runs the `versionflow` that the install step put in `node_modules`. Pass `cli` when the CLI isn't installed there, for example `cli: node path/to/versionflow/dist/index.js`.
+
 ## `release-pr`
 
 Run it on every push to the base branch and on manual runs.
@@ -82,10 +84,12 @@ jobs:
 | `pull-request-url`    | URL of the release pull request, when one is open.                                                        |
 | `head-sha`            | The release commit.                                                                                       |
 | `cut-sha`             | The commit the release was built from.                                                                    |
-| `has-releases`        | `true` when the CLI produced a release.                                                                   |
+| `has-releases`        | `true` when the CLI produced a release; `false` for `state: frozen`, where the CLI did not run.           |
 | `packages`            | JSON array of `{ name, flow, currentVersion, newVersion }`.                                               |
 
 `superseded` means that the base branch changed during the run in a way that makes the build out of date. The run writes nothing; the run for the newer push builds the release.
+
+With `freeze: true`, a release pull request that is ready for review is left as it is. To rebuild it, convert it back to draft; the change takes effect on the next run.
 
 To release from a chosen commit, set `freeze: true`, add a `cut` input to `workflow_dispatch`, check out `${{ inputs.cut || 'main' }}` and pass `cut: ${{ inputs.cut }}` to the action.
 
@@ -125,17 +129,17 @@ The action pushes only the tags the CLI created in the same run. After a failed 
 
 ### Outputs
 
-| Output                | Meaning                                                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `published`           | `true` when this run published at least one package; empty when the run stopped on an error.                                    |
-| `published-packages`  | JSON array of `{ name, version, tag, flow }`; `tag` is the npm dist-tag.                                                        |
-| `tags`                | JSON array of the created git tags that are on the remote.                                                                      |
-| `release-commit`      | Head of the release pull request, when it is known.                                                                             |
-| `cut-commit`          | The commit the release was built from, when it is known.                                                                        |
-| `published-commit`    | The commit the packages were published from.                                                                                    |
-| `trees-match`         | `true` when the release commit and the merge commit hold the same files, `false` when they differ, empty when that isn't known. |
-| `pull-request-number` | Number of the release pull request, when it is known.                                                                           |
-| `report-file`         | Path of the JSON report the CLI wrote.                                                                                          |
+| Output                | Meaning                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `published`           | `true` when this run published at least one package; `false` when the action refused the commit; empty when the run stopped on an error. |
+| `published-packages`  | JSON array of `{ name, version, tag, flow }`; `tag` is the npm dist-tag.                                                                 |
+| `tags`                | JSON array of the created git tags that are on the remote.                                                                               |
+| `release-commit`      | Head of the release pull request, when it is known.                                                                                      |
+| `cut-commit`          | The commit the release was built from, when it is known.                                                                                 |
+| `published-commit`    | The commit the packages were published from.                                                                                             |
+| `trees-match`         | `true` when the release commit and the merge commit hold the same files, `false` when they differ, empty when that isn't known.          |
+| `pull-request-number` | Number of the release pull request, when it is known.                                                                                    |
+| `report-file`         | Path of the JSON report the CLI wrote.                                                                                                   |
 
 ### Publish from the merge commit
 

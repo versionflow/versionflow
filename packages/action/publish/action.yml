@@ -26,7 +26,7 @@ inputs:
 
 outputs:
   published:
-    description: '`true` when this run published at least one package; empty when the run stopped on an error.'
+    description: '`true` when this run published at least one package; `false` when the action refused the commit; empty when the run stopped on an error.'
     value: ${{ steps.publish.outputs.published }}
   published-packages:
     description: 'JSON array of `{ name, version, tag, flow }`; `tag` is the npm dist-tag.'
