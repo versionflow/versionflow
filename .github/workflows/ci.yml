@@ -57,7 +57,7 @@ jobs:
         with:
           persist-credentials: false
       # Runs the rules in .vale.ini on the READMEs and the docs site.
-      - uses: vale-cli/vale-action@v3.0.0
+      - uses: vale-cli/vale-action@v3.0.1
         with:
           files: '["README.md", "CONTRIBUTING.md", "SECURITY.md", "packages", "website"]'
           filter_mode: nofilter
