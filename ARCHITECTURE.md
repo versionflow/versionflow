@@ -110,28 +110,28 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 
 `packages/action/src`:
 
-| Module                     | Role                                                                                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                             |
-| `publish.ts`               | Entry file of the `publish` action; only calls its command.                                                                                                |
-| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                        |
-| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                   |
-| `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.          |
-| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                            |
-| `domain/output-release`    | Decides whether a version of the action is released to the output repository, where its major tag belongs, and which files the output holds.               |
-| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                  |
-| `domain/publish-target`    | Decides from the event whether the checked-out commit is the one to publish.                                                                               |
-| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                                           |
-| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                              |
-| `domain/reports`           | Summarizes what a publish run released.                                                                                                                    |
-| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                                      |
-| `effects/cli`              | Runs the `versionflow` command, writes its output to the job log, and reads the reports it prints or writes.                                               |
-| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files; deletes files.                                                                     |
-| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`.                                                                              |
-| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                               |
-| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` and `RUNNER_TEMP` variables, the environment and the event payload; sets the exit code; writes to stdout. |
-| `shared/`                  | Types used by more than one module.                                                                                                                        |
-| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                                        |
+| Module                     | Role                                                                                                                                                                   |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                                         |
+| `publish.ts`               | Entry file of the `publish` action; only calls its command.                                                                                                            |
+| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                                    |
+| `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                               |
+| `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.                      |
+| `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                                        |
+| `domain/output-release`    | Decides whether a version of the action is released to the output repository, where its major tag belongs, and which files the output holds.                           |
+| `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                              |
+| `domain/publish-target`    | Decides from the event whether the checked-out commit is the one to publish.                                                                                           |
+| `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                                                       |
+| `domain/release-pr-status` | Builds the commit status that says whether a release pull request is current.                                                                                          |
+| `domain/reports`           | Summarizes what a publish run released.                                                                                                                                |
+| `domain/staleness`         | Lists what changed on the base branch since the cut that makes a release out of date.                                                                                  |
+| `effects/cli`              | Runs the `versionflow` command, writes its output to the job log, and reads the reports it prints or writes.                                                           |
+| `effects/fs`               | Appends to the runner's output and job summary files; reads JSON files; deletes and copies files; makes temporary directories.                                         |
+| `effects/git`              | Git queries, the release commit, and pushes of branches and tags to `origin`; starts a repository for a remote, commits a whole work tree, lists and sets remote tags. |
+| `effects/github`           | Pull requests, commit messages and commit statuses of one repository through the GitHub API.                                                                           |
+| `effects/process`          | Reads the action inputs, the runner's `GITHUB_*` and `RUNNER_TEMP` variables, the environment and the event payload; sets the exit code; writes to stdout.             |
+| `shared/`                  | Types used by more than one module.                                                                                                                                    |
+| `test-support/`            | Helpers for tests; imported only from `__tests__/`.                                                                                                                    |
 
 ### Module notes
 
