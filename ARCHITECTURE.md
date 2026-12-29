@@ -8,7 +8,7 @@ VersionFlow is a CLI (`versionflow`) that versions and publishes the packages of
 
 - `packages/cli` — the `versionflow` bin. All commands live here.
 - `packages/config` — reads and validates `.versionflow/config.json` and the flow-state files.
-- `packages/action` — two GitHub Actions. `release-pr` (`release-pr/action.yml`) keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. `publish` (`publish/action.yml`) publishes the merged release with the same command, pushes the created tags and reports whether the release commit and the merge commit hold the same files. Private, not published to npm.
+- `packages/action` — two GitHub Actions. `release-pr` (`release-pr/action.yml`) keeps a pull request holding the next release of a branch: it runs the `versionflow` command, commits the result, pushes the release branch, writes the pull request and sets a commit status that says whether it is current. `publish` (`publish/action.yml`) publishes the merged release with the same command, pushes the created tags and reports whether the release commit and the merge commit hold the same files. A third entry, `release` (`dist/release.js`), is this repository's own tool and not an action: it copies a released version of the two actions into the output repository as one commit, tags it `v<x.y.z>` and moves the major tag `v<major>`. Private, not published to npm.
 - `tools/test-fixtures` — builds disposable git monorepos and spawns the built CLI against them; also starts a local registry.
 - `tools/eslint-config`, `tools/typescript-config` — shared lint and compiler settings.
 - `e2e` — the end-to-end suite, built on `tools/test-fixtures`.
@@ -114,7 +114,8 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `release-pr.ts`            | Entry file of the `release-pr` action; only calls its command.                                                                                                         |
 | `publish.ts`               | Entry file of the `publish` action; only calls its command.                                                                                                            |
-| `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                                    |
+| `release.ts`               | Entry file of `release`, which fills the output repository; only calls its command.                                                                                    |
+| `commands/<name>`          | One per entry file: inputs, clients, printed messages, outputs, job summary, exit code.                                                                                |
 | `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                               |
 | `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.                      |
 | `workflows/output-release` | Releases a version of the action to the output repository: one commit with the bundle and the definitions, its exact tag, and the major tag.                           |
