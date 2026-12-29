@@ -118,6 +118,7 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 | `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                   |
 | `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.          |
 | `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                            |
+| `domain/output-release`    | Decides whether a version of the action is released to the output repository, where its major tag belongs, and which files the output holds.               |
 | `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                  |
 | `domain/publish-target`    | Decides from the event whether the checked-out commit is the one to publish.                                                                               |
 | `domain/release-commit`    | Writes the release commit message and decides whether a release branch is one release commit on the base branch.                                           |
