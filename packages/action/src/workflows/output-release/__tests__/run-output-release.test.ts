@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { copyFile } from '../../../effects/fs/index.js';
 import { createGitClient } from '../../../effects/git/index.js';
 import { createTestRepo } from '../../../test-support/create-test-repo.js';
+import type { GitClient } from '../../../shared/types/git-client.js';
 import { runOutputRelease } from '../run-output-release.js';
 
 type TestRepo = Awaited<ReturnType<typeof createTestRepo>>;
@@ -72,10 +73,14 @@ async function createFixture(version: string): Promise<{
   return { source, sourceCommit, output, outputDirectory };
 }
 
-/** Runs the workflow on a fixture of `createFixture`. */
+/**
+ * Runs the workflow on a fixture of `createFixture`, with the output client
+ * passed through `wrapOutput` when given.
+ */
 function run(
   fixture: { source: TestRepo; output: TestRepo; outputDirectory: string },
   options: { mode: 'plan' | 'apply'; version: string },
+  wrapOutput: (client: GitClient) => GitClient = (client) => client,
 ) {
   const sourceClient = createGitClient({
     cwd: fixture.source.dir,
@@ -91,11 +96,13 @@ function run(
     outputDirectory: fixture.outputDirectory,
     workspace: sourceClient,
     source: sourceClient,
-    output: createGitClient({
-      cwd: fixture.outputDirectory,
-      token: undefined,
-      serverUrl: 'https://github.test',
-    }),
+    output: wrapOutput(
+      createGitClient({
+        cwd: fixture.outputDirectory,
+        token: undefined,
+        serverUrl: 'https://github.test',
+      }),
+    ),
     copyFile,
   });
 }
@@ -193,6 +200,45 @@ describe('runOutputRelease', { timeout: 30_000 }, () => {
     );
     expect(await remote('rev-parse', 'v1.0.0^{commit}')).toBe(main);
     expect(await remote('rev-parse', 'v1^{commit}')).toBe(main);
+  });
+
+  it('fails and tags nothing when the output branch moved after it was read', async () => {
+    const fixture = await createFixture('1.0.0');
+    const { output, sourceCommit } = fixture;
+    const remote = (...args: string[]) =>
+      output.git('--git-dir', output.remoteDir, ...args);
+    await output.write('README.md', '# Action\n');
+    await output.commit('earlier');
+    await output.git('push', '-q', 'origin', 'main');
+    let other = '';
+
+    const result = await run(
+      fixture,
+      { mode: 'apply', version: '1.0.0' },
+      (client) => ({
+        ...client,
+        fetchBranch: async (branch) => {
+          const sha = await client.fetchBranch(branch);
+          await output.write('other.txt', 'other\n');
+          other = await output.commit('other');
+          await output.git('push', '-q', 'origin', 'main');
+          return sha;
+        },
+      }),
+    );
+
+    expect(result).toEqual({
+      failed: true,
+      state: 'release',
+      version: '1.0.0',
+      sourceCommit,
+      messages: [
+        'The remote branch "main" is not at the commit this run read.',
+      ],
+      warnings: [],
+    });
+    expect(await remote('tag', '--list')).toBe('');
+    expect(await remote('rev-parse', 'main')).toBe(other);
   });
 
   it('releases nothing for 0.0.0', async () => {
