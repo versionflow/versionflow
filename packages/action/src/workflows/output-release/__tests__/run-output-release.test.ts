@@ -304,6 +304,56 @@ describe('runOutputRelease', { timeout: 30_000 }, () => {
     expect(await output.git('ls-remote', output.remoteDir)).toBe('');
   });
 
+  it('fails when the source tag is on a commit that is not on the checked-out history', async () => {
+    const fixture = await createFixture('1.0.0');
+    const { source, output } = fixture;
+    await source.git('tag', '-d', '@versionflow/action@1.0.0');
+    await source.git('checkout', '-q', '-b', 'side');
+    await source.write('side.txt', 'side\n');
+    const side = await source.commit('feat: side');
+    await source.git('tag', '@versionflow/action@1.0.0');
+    await source.git('checkout', '-q', 'main');
+
+    const result = await run(fixture, { mode: 'apply', version: '1.0.0' });
+
+    expect(result).toEqual({
+      failed: true,
+      state: 'release',
+      version: '1.0.0',
+      sourceCommit: side,
+      messages: [
+        'The tag @versionflow/action@1.0.0 is not on the history of the commit this run checked out.',
+      ],
+      warnings: [],
+    });
+    expect(await output.git('ls-remote', output.remoteDir)).toBe('');
+  });
+
+  it('fails in plan mode when the source tag is on a commit that is not on the checked-out history', async () => {
+    const fixture = await createFixture('1.0.0');
+    const { source, output } = fixture;
+    await source.git('tag', '-d', '@versionflow/action@1.0.0');
+    await source.git('checkout', '-q', '-b', 'side');
+    await source.write('side.txt', 'side\n');
+    const side = await source.commit('feat: side');
+    await source.git('tag', '@versionflow/action@1.0.0');
+    await source.git('checkout', '-q', 'main');
+
+    const result = await run(fixture, { mode: 'plan', version: '1.0.0' });
+
+    expect(result).toEqual({
+      failed: true,
+      state: 'release',
+      version: '1.0.0',
+      sourceCommit: side,
+      messages: [
+        'The tag @versionflow/action@1.0.0 is not on the history of the commit this run checked out.',
+      ],
+      warnings: [],
+    });
+    expect(await output.git('ls-remote', output.remoteDir)).toBe('');
+  });
+
   it('pushes nothing when a file of the output is missing', async () => {
     const fixture = await createFixture('1.0.0');
     const { source, output } = fixture;

@@ -17,7 +17,8 @@ type RemoteTag = { name: string; sha: string };
  * in `plan` mode only says what it would do. A release copies every file of
  * `OUTPUT_FILES` into `outputDirectory` before anything is pushed, then pushes
  * one commit on `main`, its exact tag `v<version>` (never moved) and the major
- * tag. A released version gets only its major tag repaired. A problem it
+ * tag. The source tag must be on the first-parent history of the workspace's
+ * `HEAD`. A released version gets only its major tag repaired. A problem it
  * expects is a result with `failed`; a git call or a copy that throws rejects.
  */
 export async function runOutputRelease(input: {
@@ -76,6 +77,15 @@ export async function runOutputRelease(input: {
       failed: true,
       messages: [
         `The tag ${sourceTag} does not exist in this repository. Run the publish job first.`,
+      ],
+    };
+  }
+  if (!(await workspace.isOnFirstParentHistory(sourceCommit, 'HEAD'))) {
+    return {
+      ...releasing,
+      failed: true,
+      messages: [
+        `The tag ${sourceTag} is not on the history of the commit this run checked out.`,
       ],
     };
   }
