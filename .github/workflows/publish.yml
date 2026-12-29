@@ -42,3 +42,61 @@ jobs:
         env:
           INPUT_TOKEN: ${{ github.token }}
           INPUT_CLI: node packages/cli/dist/index.js
+
+  release-action:
+    # Copies a released version of the action to versionflow/action. It runs
+    # only after the publish job of the same run, so that job's approval gates it.
+    needs: publish
+    if: vars.RELEASE_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release-bot
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Plan
+        id: plan
+        run: node packages/action/dist/release.js
+        env:
+          INPUT_MODE: plan
+          INPUT_OUTPUT_REPOSITORY: versionflow/action
+      - name: Check out the released commit
+        if: steps.plan.outputs.state == 'release'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ steps.plan.outputs.source-commit }}
+          path: source
+          persist-credentials: false
+      - name: Build the released commit
+        if: steps.plan.outputs.state == 'release'
+        working-directory: source
+        run: pnpm install --frozen-lockfile && pnpm --filter @versionflow/action build
+      - id: app-token
+        if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
+        uses: actions/create-github-app-token@v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: versionflow
+          repositories: action
+          permission-contents: write
+      - name: Release
+        if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
+        run: node packages/action/dist/release.js
+        env:
+          INPUT_MODE: apply
+          INPUT_TOKEN: ${{ steps.app-token.outputs.token }}
+          INPUT_OUTPUT_REPOSITORY: versionflow/action
+          INPUT_SOURCE_DIRECTORY: source
