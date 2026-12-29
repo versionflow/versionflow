@@ -54,7 +54,7 @@ wiring they need. The hand-driven sandbox that shares the same machinery is
 | `src/action/run-action-definition.ts`                             | Runs the step of an `action.yml` as a runner would, with its inputs and defaults, and returns the declared inputs and outputs                                                                     |
 | `src/action/run-in-runner.ts`                                     | Runs a command with the runner variables both of the above set, and reads the outputs it wrote                                                                                                    |
 | `src/action/start-github-stub.ts`                                 | An in-memory GitHub API on `node:http` that records every request                                                                                                                                 |
-| `src/action/add-bare-origin.ts`                                   | Gives a fixture a bare `origin` with `main` pushed                                                                                                                                                |
+| `src/action/add-bare-origin.ts`                                   | Gives a fixture a bare `origin` with its branch pushed (`main` by default)                                                                                                                        |
 
 ## Running it
 
