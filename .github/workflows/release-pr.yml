@@ -41,8 +41,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - uses: $/packages/action/release-pr
-        with:
-          token: ${{ steps.app-token.outputs.token }}
-          base-branch: main
-          cli: node packages/cli/dist/index.js
+      - name: Release pull request
+        run: node packages/action/dist/release-pr.js
+        env:
+          INPUT_TOKEN: ${{ steps.app-token.outputs.token }}
+          INPUT_BASE_BRANCH: main
+          INPUT_CLI: node packages/cli/dist/index.js
