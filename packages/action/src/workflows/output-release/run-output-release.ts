@@ -2,7 +2,6 @@ import path from 'node:path';
 import {
   OUTPUT_FILES,
   buildOutputCommitMessage,
-  compareVersions,
   findMajorTag,
   planOutputRelease,
 } from '../../domain/output-release/index.js';
@@ -10,7 +9,6 @@ import type { GitClient } from '../../shared/types/git-client.js';
 import type { OutputReleaseResult } from './output-release-result.js';
 
 const BRANCH = 'main';
-const EXACT_TAG_PATTERN = /^v\d+\.\d+\.\d+$/;
 
 type RemoteTag = { name: string; sha: string };
 
@@ -144,23 +142,11 @@ async function moveMajorTag(input: {
   const current = tags.find(({ name }) => name === major.name);
   if (current?.sha === major.sha) return { failed: false, messages: [] };
 
-  // The highest exact tag of the major, which is at `major.sha`.
-  const target =
-    tags
-      .filter(
-        ({ name, sha }) =>
-          sha === major.sha &&
-          EXACT_TAG_PATTERN.test(name) &&
-          name.startsWith(`${major.name}.`),
-      )
-      .map(({ name }) => name)
-      .sort((left, right) => compareVersions(right.slice(1), left.slice(1)))
-      .at(0) ?? `v${version}`;
   if (major.sha !== created && !(await output.fetchCommit(major.sha))) {
     return {
       failed: true,
       messages: [
-        `The commit of ${target} could not be fetched from the output repository.`,
+        `The commit of ${major.exactTag} could not be fetched from the output repository.`,
       ],
     };
   }
@@ -169,5 +155,8 @@ async function moveMajorTag(input: {
     commit: major.sha,
     force: true,
   });
-  return { failed: false, messages: [`Moved ${major.name} to ${target}.`] };
+  return {
+    failed: false,
+    messages: [`Moved ${major.name} to ${major.exactTag}.`],
+  };
 }

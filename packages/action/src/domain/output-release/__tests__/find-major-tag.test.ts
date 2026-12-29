@@ -14,7 +14,7 @@ describe('findMajorTag', () => {
           { name: 'v1', sha: 'a' },
         ],
       }),
-    ).toEqual({ name: 'v1', sha: 'c' });
+    ).toEqual({ name: 'v1', sha: 'c', exactTag: 'v1.10.0' });
   });
 
   it('returns undefined when no exact tag of that major exists', () => {
