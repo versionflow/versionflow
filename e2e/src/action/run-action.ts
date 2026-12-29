@@ -31,7 +31,7 @@ export async function runAction(
 }> {
   return runInRunner({
     command: process.execPath,
-    args: [path.join(ACTION_DIST, `${entry}.js`)],
+    args: [path.join(ACTION_DIST, `${entry}.mjs`)],
     cwd: input.cwd,
     event: input.event,
     env: {

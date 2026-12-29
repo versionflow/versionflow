@@ -18,8 +18,8 @@ const SOURCE_FILES: Record<string, string> = {
   'packages/action/output/SECURITY.md': '# Security\n',
   'packages/action/release-pr/action.yml': 'name: release-pr\n',
   'packages/action/publish/action.yml': 'name: publish\n',
-  'packages/action/dist/release-pr.js': 'releasePr();\n',
-  'packages/action/dist/publish.js': 'publish();\n',
+  'packages/action/dist/release-pr.mjs': 'releasePr();\n',
+  'packages/action/dist/publish.mjs': 'publish();\n',
   'packages/action/dist/THIRD-PARTY-LICENSES.txt': 'None.\n',
 };
 
@@ -31,8 +31,8 @@ const OUTPUT_TREE: Record<string, string> = {
   'SECURITY.md': '# Security\n',
   'release-pr/action.yml': 'name: release-pr\n',
   'publish/action.yml': 'name: publish\n',
-  'dist/release-pr.js': 'releasePr();\n',
-  'dist/publish.js': 'publish();\n',
+  'dist/release-pr.mjs': 'releasePr();\n',
+  'dist/publish.mjs': 'publish();\n',
   'dist/THIRD-PARTY-LICENSES.txt': 'None.\n',
 };
 
@@ -42,8 +42,8 @@ const OUTPUT_PATHS = [
   'README.md',
   'SECURITY.md',
   'dist/THIRD-PARTY-LICENSES.txt',
-  'dist/publish.js',
-  'dist/release-pr.js',
+  'dist/publish.mjs',
+  'dist/release-pr.mjs',
   'publish/action.yml',
   'release-pr/action.yml',
 ];

@@ -9,8 +9,8 @@ export const OUTPUT_FILES: { from: string; to: string }[] = [
   { from: 'output/SECURITY.md', to: 'SECURITY.md' },
   { from: 'release-pr/action.yml', to: 'release-pr/action.yml' },
   { from: 'publish/action.yml', to: 'publish/action.yml' },
-  { from: 'dist/release-pr.js', to: 'dist/release-pr.js' },
-  { from: 'dist/publish.js', to: 'dist/publish.js' },
+  { from: 'dist/release-pr.mjs', to: 'dist/release-pr.mjs' },
+  { from: 'dist/publish.mjs', to: 'dist/publish.mjs' },
   {
     from: 'dist/THIRD-PARTY-LICENSES.txt',
     to: 'dist/THIRD-PARTY-LICENSES.txt',

@@ -22,6 +22,7 @@ const result = await build({
   format: 'esm',
   target: 'node22',
   outdir: OUTDIR,
+  outExtension: { '.js': '.mjs' },
   metafile: true,
   legalComments: 'none',
   banner: {

@@ -21,9 +21,9 @@ const PACKAGE_FILES = [
   'output/SECURITY.md',
   'release-pr/action.yml',
   'publish/action.yml',
-  'dist/release-pr.js',
-  'dist/publish.js',
-  'dist/release.js',
+  'dist/release-pr.mjs',
+  'dist/publish.mjs',
+  'dist/release.mjs',
   'dist/THIRD-PARTY-LICENSES.txt',
 ];
 
@@ -103,8 +103,8 @@ describe('the built release entry', () => {
       'README.md',
       'SECURITY.md',
       'dist/THIRD-PARTY-LICENSES.txt',
-      'dist/publish.js',
-      'dist/release-pr.js',
+      'dist/publish.mjs',
+      'dist/release-pr.mjs',
       'publish/action.yml',
       'release-pr/action.yml',
     ]);

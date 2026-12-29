@@ -34,8 +34,8 @@ describe('the action bundle', () => {
 
   it('is the same bytes on every build', async () => {
     for (const file of [
-      'release-pr.js',
-      'publish.js',
+      'release-pr.mjs',
+      'publish.mjs',
       'THIRD-PARTY-LICENSES.txt',
     ]) {
       expect(await readFile(path.join(first, file))).toEqual(
@@ -45,7 +45,7 @@ describe('the action bundle', () => {
   });
 
   it('imports nothing but Node built-ins', async () => {
-    const source = await readFile(path.join(first, 'release-pr.js'), 'utf8');
+    const source = await readFile(path.join(first, 'release-pr.mjs'), 'utf8');
     const specifiers = [
       ...source.matchAll(/^import .* from "([^"]+)";$/gm),
     ].map(([, name]) => name);

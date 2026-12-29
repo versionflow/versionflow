@@ -42,7 +42,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - name: Release pull request
-        run: node packages/action/dist/release-pr.js
+        run: node packages/action/dist/release-pr.mjs
         env:
           INPUT_TOKEN: ${{ steps.app-token.outputs.token }}
           INPUT_BASE_BRANCH: main
