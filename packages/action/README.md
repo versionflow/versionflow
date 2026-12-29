@@ -5,18 +5,22 @@ Two composite actions that release a repository with VersionFlow:
 - `release-pr` runs `versionflow version` on a commit of the base branch and keeps the result in a release pull request.
 - `publish` runs `versionflow publish` once that pull request is merged, and pushes the git tags.
 
+These actions are built from [versionflow/versionflow](https://github.com/versionflow/versionflow). Report issues and send contributions there.
+
 The commit the release is built from is the **cut**. The single commit on the release pull request branch, which holds the output of `versionflow version`, is the **release commit**.
 
 ## Requirements
 
+- Node 22 or newer on the runner.
 - git 2.31 or newer on the runner.
 - A checkout with full history (`fetch-depth: 0`). `persist-credentials: false` works: the actions authenticate with their `token` input.
-- The actions run the bundle that sits beside their folders.
-- A VersionFlow CLI that the `cli` input can run.
+- `@versionflow/cli` as a dev dependency of your repository, installed by the workflow's own install step. The default `cli` input runs the `versionflow` that the install step put in `node_modules`.
 
-The `cli` input is split on whitespace and run without a shell, so it can't contain quoted arguments or paths with spaces.
+The `cli` input is split on whitespace and run without a shell, so it can't contain quoted arguments or paths with spaces. Pass `cli` when the CLI isn't installed in `node_modules`, for example `cli: node path/to/versionflow/dist/index.js`.
 
-The examples rely on the default `cli`, which runs the `versionflow` that the install step put in `node_modules`. Pass `cli` when the CLI isn't installed there, for example `cli: node path/to/versionflow/dist/index.js`.
+## Versions
+
+Reference the actions as `versionflow/action/release-pr@v1` and `versionflow/action/publish@v1`. `@v1` follows the newest `1.x.y` release. A full version, such as `@v1.0.0`, or a commit sha pins one release. Dependabot's `github-actions` ecosystem keeps either kind of reference up to date.
 
 ## `release-pr`
 
@@ -53,8 +57,11 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      # Install dependencies and build here.
-      - uses: $/packages/action/release-pr
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: versionflow/action/release-pr@v1
 ```
 
 ### Inputs
@@ -174,8 +181,11 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      # Install dependencies and build here.
-      - uses: $/packages/action/publish
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: versionflow/action/publish@v1
 ```
 
 The job condition recognizes a release by the message of the pushed commit. Both `title` and `commit-message` of `release-pr` must start with the text in the condition, because the squash commit takes its subject from one of them. The check has limits:
@@ -225,8 +235,11 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
-      # Install dependencies and build here.
-      - uses: $/packages/action/publish
+      - uses: actions/setup-node@v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: versionflow/action/publish@v1
         with:
           publish-from: release-commit
 ```
