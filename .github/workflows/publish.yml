@@ -65,7 +65,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm --filter @versionflow/action build
       - name: Plan
         id: plan
         run: node packages/action/dist/release.mjs
@@ -82,7 +82,7 @@ jobs:
       - name: Build the released commit
         if: steps.plan.outputs.state == 'release'
         working-directory: source
-        run: pnpm install --frozen-lockfile && pnpm --filter @versionflow/action build
+        run: pnpm install --frozen-lockfile --ignore-scripts && pnpm --filter @versionflow/action build
       - id: app-token
         if: steps.plan.outputs.state == 'release' || steps.plan.outputs.state == 'released'
         uses: actions/create-github-app-token@v3.4.0
