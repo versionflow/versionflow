@@ -117,6 +117,7 @@ The public API of `@versionflow/config`: `resolveConfigAndFlowStates(workspaceRo
 | `commands/<name>`          | One per action: inputs, clients, printed messages, outputs, job summary, exit code.                                                                                    |
 | `workflows/release-pr`     | Builds the release commit, then creates, updates or closes the release pull request and sets its status.                                                               |
 | `workflows/publish`        | Checks that the checked-out commit may be published, publishes it, pushes the created tags and compares the release commit with the merge commit.                      |
+| `workflows/output-release` | Releases a version of the action to the output repository: one commit with the bundle and the definitions, its exact tag, and the major tag.                           |
 | `domain/inputs`            | Parses the raw inputs of each action into values with defaults, or lists every problem in them.                                                                        |
 | `domain/output-release`    | Decides whether a version of the action is released to the output repository, where its major tag belongs, and which files the output holds.                           |
 | `domain/pr-body`           | Renders the release pull request description and rewrites its marked parts, keeping the text around them.                                                              |
@@ -222,6 +223,7 @@ Workflows are the exception to "decide in domain, act in effects". They take the
 - `detect-changed-packages` — which refs are diffed depends on earlier git answers (remotes, existing refs, distances), and every failure must end as "no suggestion" rather than stop the command; `changeset` and `publish-snapshot` share the sequence.
 - `release-pr` — in `packages/action`; the base branch and the release branch can move while the CLI builds the release, so both are read again after the build, and whether to push, and then whether to write the pull request, depends on those answers.
 - `publish` — in `packages/action`; whether the CLI runs depends on the pull request and the history read before it, and which tags are pushed depends on its report, also after a failed publish. The comparison comes last and cannot fail the run, because the packages are already published.
+- `output-release` — in `packages/action`; whether anything is pushed depends on the tags the output repository already has, and the major tag is set from the tags as they are after the push.
 
 ## Tests
 
