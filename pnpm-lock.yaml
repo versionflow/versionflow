@@ -48,6 +48,9 @@ catalogs:
     detect-indent:
       specifier: 7.0.2
       version: 7.0.2
+    esbuild:
+      specifier: 0.27.2
+      version: 0.27.2
     eslint:
       specifier: 10.4.1
       version: 10.4.1
@@ -190,12 +193,18 @@ importers:
       '@versionflow/typescript-config':
         specifier: workspace:*
         version: link:../../tools/typescript-config
+      esbuild:
+        specifier: 'catalog:'
+        version: 0.27.2
       eslint:
         specifier: 'catalog:'
         version: 10.4.1(jiti@2.7.0)
       rimraf:
         specifier: 'catalog:'
         version: 6.1.2
+      tsx:
+        specifier: 'catalog:'
+        version: 4.23.5
       typescript:
         specifier: 'catalog:'
         version: 6.0.3

@@ -10,7 +10,7 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "build": "rimraf dist && tsc",
+    "build": "rimraf dist && tsx scripts/build.ts",
     "check-types": "tsc --noEmit -p tsconfig.eslint.json",
     "lint": "eslint .",
     "test": "vitest"
@@ -23,8 +23,10 @@
     "@types/node": "catalog:",
     "@versionflow/eslint-config": "workspace:*",
     "@versionflow/typescript-config": "workspace:*",
+    "esbuild": "catalog:",
     "eslint": "catalog:",
     "rimraf": "catalog:",
+    "tsx": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }
