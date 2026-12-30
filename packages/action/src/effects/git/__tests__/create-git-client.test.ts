@@ -1,4 +1,12 @@
-import { chmod, readdir, readFile } from 'node:fs/promises';
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import path from 'node:path';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
@@ -568,5 +576,196 @@ describe('createGitClient', () => {
     expect(output).not.toContain(BASIC);
     expect(new Set(received)).toEqual(new Set([`basic ${BASIC}`]));
     expect(await repo.git('config', '--local', '--list')).toBe(config);
+  });
+
+  describe('output repository operations', () => {
+    it('starts a repository from a remote that has no commit, commits the work tree and tags it', async () => {
+      const repo = await createTestRepo();
+      const dir = await mkdtemp(path.join(path.dirname(repo.dir), 'out-'));
+      const client = createGitClient({
+        cwd: dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+
+      await client.init(repo.remoteDir);
+      await writeFile(path.join(dir, 'a.txt'), 'a');
+      await mkdir(path.join(dir, 'dir'));
+      await writeFile(path.join(dir, 'dir', 'b.txt'), 'b');
+
+      expect(await client.listRemoteTags()).toEqual([]);
+      const first = await client.commitWorkTree({
+        message: 'v1.0.0\n',
+        parent: undefined,
+      });
+      expect(
+        await client.pushBranch({
+          branch: 'main',
+          expectedRemoteSha: undefined,
+        }),
+      ).toEqual({ ok: true });
+      await client.setRemoteTag({
+        name: 'v1.0.0',
+        commit: first,
+        force: false,
+      });
+
+      expect(await client.listRemoteTags()).toEqual([
+        { name: 'v1.0.0', sha: first },
+      ]);
+      expect(
+        await repo.git(
+          '-C',
+          repo.remoteDir,
+          'ls-tree',
+          '-r',
+          '--name-only',
+          'main',
+        ),
+      ).toBe('a.txt\ndir/b.txt');
+      expect(
+        await repo.git('-C', repo.remoteDir, 'rev-list', '--count', 'main'),
+      ).toBe('1');
+    });
+
+    it('initialises an existing empty directory on an unborn main', async () => {
+      const repo = await createTestRepo();
+      const dir = await mkdtemp(path.join(path.dirname(repo.dir), 'out-'));
+      const client = createGitClient({
+        cwd: dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+
+      await client.init(repo.remoteDir);
+
+      expect(await repo.git('-C', dir, 'symbolic-ref', 'HEAD')).toBe(
+        'refs/heads/main',
+      );
+      expect(await repo.git('-C', dir, 'remote', 'get-url', 'origin')).toBe(
+        repo.remoteDir,
+      );
+    });
+
+    it('commits only what the work tree holds, on top of the given parent', async () => {
+      const repo = await createTestRepo();
+      await repo.write('a.txt', 'a');
+      const parent = await repo.commit('first');
+      await repo.git('push', '-q', 'origin', 'main');
+      const dir = await mkdtemp(path.join(path.dirname(repo.dir), 'out-'));
+      const client = createGitClient({
+        cwd: dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+      await client.init(repo.remoteDir);
+      expect(await client.fetchBranch('main')).toBe(parent);
+      await writeFile(path.join(dir, 'c.txt'), 'c');
+
+      const sha = await client.commitWorkTree({ message: 'next', parent });
+
+      expect(await repo.git('-C', dir, 'rev-parse', `${sha}^`)).toBe(parent);
+      expect(await repo.git('-C', dir, 'rev-parse', 'HEAD')).toBe(sha);
+      expect(
+        await repo.git('-C', dir, 'ls-tree', '-r', '--name-only', sha),
+      ).toBe('c.txt');
+    });
+
+    it('commits a tree equal to its parent', async () => {
+      const repo = await createTestRepo();
+      const dir = await mkdtemp(path.join(path.dirname(repo.dir), 'out-'));
+      const client = createGitClient({
+        cwd: dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+      await client.init(repo.remoteDir);
+      await writeFile(path.join(dir, 'a.txt'), 'a');
+      const parent = await client.commitWorkTree({
+        message: 'one',
+        parent: undefined,
+      });
+
+      const sha = await client.commitWorkTree({ message: 'two', parent });
+
+      expect(sha).not.toBe(parent);
+      expect(await repo.git('-C', dir, 'rev-parse', `${sha}^{tree}`)).toBe(
+        await repo.git('-C', dir, 'rev-parse', `${parent}^{tree}`),
+      );
+    });
+
+    it('commits files that an ignore rule would skip', async () => {
+      const repo = await createTestRepo();
+      const dir = await mkdtemp(path.join(path.dirname(repo.dir), 'out-'));
+      const client = createGitClient({
+        cwd: dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+      await client.init(repo.remoteDir);
+      await writeFile(path.join(dir, '.git', 'info', 'exclude'), 'dist/\n');
+      await mkdir(path.join(dir, 'dist'));
+      await writeFile(path.join(dir, 'dist', 'index.js'), 'x');
+
+      const sha = await client.commitWorkTree({
+        message: 'v1',
+        parent: undefined,
+      });
+
+      expect(
+        await repo.git('-C', dir, 'ls-tree', '-r', '--name-only', sha),
+      ).toBe('dist/index.js');
+    });
+
+    it('leaves a tag that exists at another commit alone unless forced', async () => {
+      const repo = await createTestRepo();
+      const first = await repo.commit('first');
+      const second = await repo.commit('second');
+      await repo.git('push', '-q', 'origin', 'main');
+      const client = createGitClient({
+        cwd: repo.dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+      const remoteTag = (name: string) =>
+        repo.git('-C', repo.remoteDir, 'rev-parse', `refs/tags/${name}`);
+
+      await client.setRemoteTag({
+        name: 'v1.0.0',
+        commit: first,
+        force: false,
+      });
+      await expect(
+        client.setRemoteTag({ name: 'v1.0.0', commit: second, force: false }),
+      ).rejects.toThrow();
+      expect(await remoteTag('v1.0.0')).toBe(first);
+      await client.setRemoteTag({
+        name: 'v1.0.0',
+        commit: first,
+        force: false,
+      });
+      await client.setRemoteTag({ name: 'v1', commit: first, force: false });
+      await client.setRemoteTag({ name: 'v1', commit: second, force: true });
+      expect(await remoteTag('v1')).toBe(second);
+    });
+
+    it('gives the commit of an annotated tag, each tag once', async () => {
+      const repo = await createTestRepo();
+      const commit = await repo.commit('first');
+      await repo.git('push', '-q', 'origin', 'main');
+      await repo.git('tag', '-a', 'v1.0.0', '-m', 'annotated');
+      await repo.git('tag', 'v2.0.0');
+      await repo.git('push', '-q', 'origin', 'v1.0.0', 'v2.0.0');
+      const client = createGitClient({
+        cwd: repo.dir,
+        token: undefined,
+        serverUrl: SERVER_URL,
+      });
+
+      expect(await client.listRemoteTags()).toEqual([
+        { name: 'v1.0.0', sha: commit },
+        { name: 'v2.0.0', sha: commit },
+      ]);
+    });
   });
 });

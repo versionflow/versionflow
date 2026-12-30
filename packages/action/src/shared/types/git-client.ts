@@ -38,6 +38,29 @@ export type GitClient = {
     expectedRemoteSha: string | undefined;
   }): Promise<{ ok: true } | { ok: false; reason: string }>;
   deleteRemoteBranch(branch: string): Promise<void>;
+  /** Makes the client's directory a repository on an unborn `main` whose `origin` is `remoteUrl`. */
+  init(remoteUrl: string): Promise<void>;
+  /** The tags of `origin` and the commit each points at; an annotated tag gives its commit. */
+  listRemoteTags(): Promise<{ name: string; sha: string }[]>;
+  /**
+   * Commits every file of the work tree, and nothing else, as one commit whose only
+   * parent is `parent` (`undefined`: none), points HEAD at it and returns its sha.
+   * The tree may equal the parent's.
+   */
+  commitWorkTree(input: {
+    message: string;
+    parent: string | undefined;
+  }): Promise<string>;
+  /**
+   * Points the tag `name` of `origin` at `commit`, which must be in the local
+   * repository. Without `force`, a tag that exists at another commit is left
+   * alone and the call rejects.
+   */
+  setRemoteTag(input: {
+    name: string;
+    commit: string;
+    force: boolean;
+  }): Promise<void>;
   pushTags(
     names: string[],
   ): Promise<{ pushed: string[]; failed: { name: string; error: string }[] }>;

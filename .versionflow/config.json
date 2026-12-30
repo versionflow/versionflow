@@ -6,6 +6,12 @@
       "releaseBranch": "main",
       "sameVersionPackages": []
     },
+    "action": {
+      "type": "stable",
+      "include": ["@versionflow/action"],
+      "releaseBranch": "main",
+      "sameVersionPackages": []
+    },
     "internal": {
       "type": "stable",
       "include": [

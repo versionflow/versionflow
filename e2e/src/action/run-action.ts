@@ -17,7 +17,7 @@ const ACTION_DIST = path.join(
  * the action wrote and everything it printed.
  */
 export async function runAction(
-  entry: 'release-pr' | 'publish',
+  entry: 'release-pr' | 'publish' | 'release',
   input: {
     cwd: string;
     inputs: Record<string, string>;
@@ -31,7 +31,7 @@ export async function runAction(
 }> {
   return runInRunner({
     command: process.execPath,
-    args: [path.join(ACTION_DIST, `${entry}.js`)],
+    args: [path.join(ACTION_DIST, `${entry}.mjs`)],
     cwd: input.cwd,
     event: input.event,
     env: {

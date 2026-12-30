@@ -16,12 +16,13 @@ const OUTDIR = path.resolve(PACKAGE_DIR, values.outdir ?? 'dist');
 
 const result = await build({
   absWorkingDir: PACKAGE_DIR,
-  entryPoints: ['src/release-pr.ts', 'src/publish.ts'],
+  entryPoints: ['src/release-pr.ts', 'src/publish.ts', 'src/release.ts'],
   bundle: true,
   platform: 'node',
   format: 'esm',
   target: 'node22',
   outdir: OUTDIR,
+  outExtension: { '.js': '.mjs' },
   metafile: true,
   legalComments: 'none',
   banner: {

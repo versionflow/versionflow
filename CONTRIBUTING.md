@@ -37,7 +37,11 @@ The commands for building, linting, testing, running one test or one end-to-end 
 - The exact output of every command is pinned by the characterization tests in `e2e/__tests__/characterization`. A snapshot change is a behaviour change. Make it on purpose and say so in the pull request.
 - The version-bump rules are specified in [`website/concepts/version-bump-rules.md`](website/concepts/version-bump-rules.md). Change the page and the tests together.
 - Update the page in `website/` that documents what you changed. Each command has a page in `website/commands/`.
-- A change to the behaviour of `@versionflow/cli` or `@versionflow/config` comes with a changeset in the same pull request. After `pnpm build`, run `pnpm cli changeset` from the repo root, then `pnpm cli validate`. A change that users of the packages do not see, such as a test, a refactor or a docs page, needs none.
+- A change to the behaviour of `@versionflow/cli` or `@versionflow/config`, or to what users of the actions see in `@versionflow/action`, comes with a changeset in the same pull request. After `pnpm build`, run `pnpm cli changeset` from the repo root, then `pnpm cli validate`. A change that users of the packages and the actions do not see, such as a test, a refactor or a docs page, needs none.
+
+## Releasing the action
+
+`@versionflow/action` is released in the `action` flow, which has its own changesets in `.versionflow/action`. Merging the release pull request tags the release in this repository as `@versionflow/action@<version>`. After the `publish` job of that run, the `release-action` job of `.github/workflows/publish.yml` builds the tagged commit and copies the actions to the repository `versionflow/action` as one commit, tagged `v<version>`. It then moves the major tag `v<major>` to that commit. Users reference the actions in `versionflow/action`, which holds released versions only. Issues and pull requests for the action belong in this repository.
 
 ## Pull requests
 

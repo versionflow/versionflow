@@ -106,6 +106,14 @@ export function createGitClient(input: {
   const readConfig = async (key: string) =>
     (await run(['config', '--get', key])).trim();
 
+  const identityArguments = async () => {
+    const configured =
+      (await readConfig('user.name')) && (await readConfig('user.email'));
+    return configured
+      ? []
+      : ['-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`];
+  };
+
   const pushTag = async (name: string): Promise<string | undefined> => {
     const ref = `refs/tags/${name}`;
     try {
@@ -251,13 +259,8 @@ export function createGitClient(input: {
           ...removedPaths,
         ]);
       }
-      const configured =
-        (await readConfig('user.name')) && (await readConfig('user.email'));
-      const identity = configured
-        ? []
-        : ['-c', `user.name=${BOT_NAME}`, '-c', `user.email=${BOT_EMAIL}`];
       await run([
-        ...identity,
+        ...(await identityArguments()),
         'commit',
         '--quiet',
         '--no-verify',
@@ -295,6 +298,51 @@ export function createGitClient(input: {
         'origin',
         '--delete',
         `refs/heads/${branch}`,
+      ]);
+    },
+    async init(remoteUrl) {
+      await run(['init', '--quiet', '--initial-branch=main']);
+      await run(['remote', 'add', 'origin', remoteUrl]);
+    },
+    async listRemoteTags() {
+      const output = await runRemote(['ls-remote', '--tags', 'origin']);
+      const tags = new Map<string, string>();
+      for (const line of toLines(output)) {
+        const [sha = '', ref = ''] = line.split('\t');
+        const peeled = ref.endsWith('^{}');
+        const name = (peeled ? ref.slice(0, -3) : ref).replace(
+          /^refs\/tags\//,
+          '',
+        );
+        // The peeled line follows its tag object and gives the commit.
+        if (peeled || !tags.has(name)) tags.set(name, sha);
+      }
+      return [...tags].map(([name, sha]) => ({ name, sha }));
+    },
+    async commitWorkTree({ message, parent }) {
+      await run(['add', '-A', '--force']);
+      const tree = (await run(['write-tree'])).trim();
+      const commit = (
+        await run([
+          ...(await identityArguments()),
+          'commit-tree',
+          tree,
+          ...(parent === undefined ? [] : ['-p', parent]),
+          '-m',
+          message,
+        ])
+      ).trim();
+      await run(['update-ref', 'HEAD', commit]);
+      return commit;
+    },
+    async setRemoteTag({ name, commit, force }) {
+      await runRemote([
+        'push',
+        '--porcelain',
+        '--no-verify',
+        ...(force ? ['--force'] : []),
+        'origin',
+        `${commit}:refs/tags/${name}`,
       ]);
     },
     async pushTags(names) {
