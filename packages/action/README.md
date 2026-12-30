@@ -11,7 +11,7 @@ The commit the release is built from is the **cut**. The single commit on the re
 
 - git 2.31 or newer on the runner.
 - A checkout with full history (`fetch-depth: 0`). `persist-credentials: false` works: the actions authenticate with their `token` input.
-- The actions run the built files in `packages/action/dist` of the workspace, so check out the repository, then install dependencies and build before the step that uses them. Reference them as `$/packages/action/release-pr` and `$/packages/action/publish`; the files of `action.yml` come from the repository at the running commit.
+- The actions run the bundle that sits beside their folders.
 - A VersionFlow CLI that the `cli` input can run.
 
 The `cli` input is split on whitespace and run without a shell, so it can't contain quoted arguments or paths with spaces.

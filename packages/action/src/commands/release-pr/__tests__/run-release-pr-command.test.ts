@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReleasePrResult } from '../../../workflows/release-pr/index.js';
 import { runReleasePrCommand } from '../run-release-pr-command.js';
@@ -8,6 +9,10 @@ const mocks = vi.hoisted(() => ({
   setExitCode: vi.fn(),
   appendSummary: vi.fn(),
   createCliRunner: vi.fn(),
+  readInputs: vi.fn<(names: string[]) => Record<string, string>>(() => ({
+    token: 'SECRET-TOKEN',
+    cli: 'versionflow',
+  })),
   runReleasePr: vi.fn(),
 }));
 
@@ -40,7 +45,7 @@ const FAILED: ReleasePrResult = {
 
 vi.mock('../../../effects/process/index.js', () => ({
   readActionContext: () => CONTEXT,
-  readInputs: () => ({ token: 'SECRET-TOKEN', cli: 'versionflow' }),
+  readInputs: mocks.readInputs,
   setExitCode: mocks.setExitCode,
   writeLine: mocks.writeLine,
   writeStdout: mocks.writeStdout,
@@ -81,5 +86,23 @@ describe('runReleasePrCommand', () => {
       ['### Release pull request: failed', 'No config file.\n'].join('\n\n'),
     );
     expect(mocks.setExitCode).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it('asks for exactly the inputs its action definition declares', async () => {
+    mocks.runReleasePr.mockResolvedValue(FAILED);
+    const definition = readFileSync(
+      new URL('../../../../release-pr/action.yml', import.meta.url),
+      'utf8',
+    );
+    const declared = [
+      ...(/^inputs:\n((?: {2}.*\n|\n)*)/m.exec(definition)?.[1] ?? '').matchAll(
+        /^ {2}([a-z-]+):$/gm,
+      ),
+    ].map(([, name]) => name);
+
+    await runReleasePrCommand();
+
+    const [asked = []] = mocks.readInputs.mock.calls[0] ?? [];
+    expect([...asked].sort()).toEqual([...declared].sort());
   });
 });

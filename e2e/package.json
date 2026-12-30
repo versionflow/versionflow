@@ -19,9 +19,11 @@
     "@versionflow/config": "workspace:*",
     "@versionflow/eslint-config": "workspace:*",
     "@versionflow/typescript-config": "workspace:*",
+    "@types/js-yaml": "catalog:",
     "@types/node": "catalog:",
     "ajv": "catalog:",
     "eslint": "catalog:",
+    "js-yaml": "catalog:",
     "typescript": "catalog:"
   }
 }
